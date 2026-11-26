@@ -1,0 +1,1715 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>웨이퍼 맵 대시보드</title>
+<style>
+  /* Standalone build: design tokens that the Artifact version gets from its host. */
+  :root {
+    --color-fg: #1f2328; --color-fg-muted: #5b6470; --color-bg: #f7f8fa; --color-panel: #ffffff;
+    --color-border-line: #d9dde3; --color-ok: #1a7f4b; --color-warn: #b7791f; --color-bad: #c0392b;
+    --font-anthropic-sans: system-ui, -apple-system, "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    --font-anthropic-serif: Georgia, "Times New Roman", "Batang", serif;
+    --cds-font-size-caption: 12px; --cds-font-size-body: 14px; --cds-font-size-heading: 17px; --cds-font-size-title: 26px;
+    --cds-font-weight-medium: 600;
+    --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 12px; --cds-gap-lg: 20px; --cds-gap-xl: 28px;
+    --cds-pad-xs: 4px; --cds-pad-sm: 8px; --cds-pad-md: 12px; --cds-pad-lg: 18px; --cds-pad-xl: 28px;
+    --cds-radius: 8px;
+    --cds-chart-muted: #c9ced6; --cds-chart-grid: #e6e9ee; --cds-chart-status-critical: #d6453d;
+    --cds-surface-popover: #ffffff; --cds-border: #c4c9d1; --cds-shadow-popover: 0 4px 14px rgba(0,0,0,.15);
+    --cds-text-secondary: #3f4650;
+    --c0: #d6453d; --c1: #e68a1f; --c2: #8e5bb5; --c3: #2f7fc1; --c4: #2b9a8f; --c5: #8a6b3f; --c6: #d36aa0;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --color-fg: #e6e9ee; --color-fg-muted: #9aa3af; --color-bg: #14171c; --color-panel: #1c2027;
+      --color-border-line: #333a44; --color-ok: #4cc38a; --color-warn: #e0b04a; --color-bad: #f0776b;
+      --cds-chart-muted: #4a515c; --cds-chart-grid: #2c323b; --cds-chart-status-critical: #f0776b;
+      --cds-surface-popover: #262b33; --cds-border: #3d4551; --cds-shadow-popover: 0 4px 14px rgba(0,0,0,.5);
+      --cds-text-secondary: #c3c9d2;
+      --c0: #f0776b; --c1: #f2a54a; --c2: #b996d6; --c3: #6fb0e8; --c4: #5cc4b8; --c5: #c4a272; --c6: #e698c1;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --color-fg: #e6e9ee; --color-fg-muted: #9aa3af; --color-bg: #14171c; --color-panel: #1c2027;
+    --color-border-line: #333a44; --color-ok: #4cc38a; --color-warn: #e0b04a; --color-bad: #f0776b;
+    --cds-chart-muted: #4a515c; --cds-chart-grid: #2c323b; --cds-chart-status-critical: #f0776b;
+    --cds-surface-popover: #262b33; --cds-border: #3d4551; --cds-shadow-popover: 0 4px 14px rgba(0,0,0,.5);
+    --cds-text-secondary: #c3c9d2;
+    --c0: #f0776b; --c1: #f2a54a; --c2: #b996d6; --c3: #6fb0e8; --c4: #5cc4b8; --c5: #c4a272; --c6: #e698c1;
+    color-scheme: dark;
+  }
+  html, body { margin: 0; }
+  body { background: var(--color-bg); color: var(--color-fg); font-family: var(--font-anthropic-sans); font-size: var(--cds-font-size-body); }
+  #dash-root {
+    max-width: 1100px; margin: 0 auto;
+    padding-block: 24px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .dash-skeleton { opacity: .5; }
+</style>
+</head>
+<body>
+<script>
+  /* Embedded data: 1,232 dies read from data/wafer_test_W07.xlsx and data/wafer_test_W21.xlsx (read-only). */
+  window.__DIES__ = [
+{"wafer":"W07","die_x":-4,"die_y":-14,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":139.5},
+{"wafer":"W07","die_x":-3,"die_y":-14,"zone":"edge","fail_type":"vth_shift","pass_fail":"FAIL","radius_mm":137.3},
+{"wafer":"W07","die_x":-2,"die_y":-14,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":135.8},
+{"wafer":"W07","die_x":-1,"die_y":-14,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":135.1},
+{"wafer":"W07","die_x":0,"die_y":-14,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":135.1},
+{"wafer":"W07","die_x":1,"die_y":-14,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":135.8},
+{"wafer":"W07","die_x":2,"die_y":-14,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":137.3},
+{"wafer":"W07","die_x":3,"die_y":-14,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":139.5},
+{"wafer":"W07","die_x":-6,"die_y":-13,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":136.6},
+{"wafer":"W07","die_x":-5,"die_y":-13,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":132.9},
+{"wafer":"W07","die_x":-4,"die_y":-13,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":129.8},
+{"wafer":"W07","die_x":-3,"die_y":-13,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":127.5},
+{"wafer":"W07","die_x":-2,"die_y":-13,"zone":"edge","fail_type":"vth_shift","pass_fail":"FAIL","radius_mm":125.9},
+{"wafer":"W07","die_x":-1,"die_y":-13,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":125.1},
+{"wafer":"W07","die_x":0,"die_y":-13,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":125.1},
+{"wafer":"W07","die_x":1,"die_y":-13,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":125.9},
+{"wafer":"W07","die_x":2,"die_y":-13,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":127.5},
+{"wafer":"W07","die_x":3,"die_y":-13,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":129.8},
+{"wafer":"W07","die_x":4,"die_y":-13,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":132.9},
+{"wafer":"W07","die_x":5,"die_y":-13,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":136.6},
+{"wafer":"W07","die_x":-8,"die_y":-12,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":137.3},
+{"wafer":"W07","die_x":-7,"die_y":-12,"zone":"edge","fail_type":"leakage","pass_fail":"FAIL","radius_mm":132.1},
+{"wafer":"W07","die_x":-6,"die_y":-12,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":127.5},
+{"wafer":"W07","die_x":-5,"die_y":-12,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":123.5},
+{"wafer":"W07","die_x":-4,"die_y":-12,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":120.2},
+{"wafer":"W07","die_x":-3,"die_y":-12,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":117.7},
+{"wafer":"W07","die_x":-2,"die_y":-12,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":116},
+{"wafer":"W07","die_x":-1,"die_y":-12,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":115.1},
+{"wafer":"W07","die_x":0,"die_y":-12,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":115.1},
+{"wafer":"W07","die_x":1,"die_y":-12,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":116},
+{"wafer":"W07","die_x":2,"die_y":-12,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":117.7},
+{"wafer":"W07","die_x":3,"die_y":-12,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":120.2},
+{"wafer":"W07","die_x":4,"die_y":-12,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":123.5},
+{"wafer":"W07","die_x":5,"die_y":-12,"zone":"edge","fail_type":"parametric","pass_fail":"FAIL","radius_mm":127.5},
+{"wafer":"W07","die_x":6,"die_y":-12,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":132.1},
+{"wafer":"W07","die_x":7,"die_y":-12,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":137.3},
+{"wafer":"W07","die_x":-9,"die_y":-11,"zone":"edge","fail_type":"vth_shift","pass_fail":"FAIL","radius_mm":135.1},
+{"wafer":"W07","die_x":-8,"die_y":-11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":129},
+{"wafer":"W07","die_x":-7,"die_y":-11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":123.5},
+{"wafer":"W07","die_x":-6,"die_y":-11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":118.5},
+{"wafer":"W07","die_x":-5,"die_y":-11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":114.2},
+{"wafer":"W07","die_x":-4,"die_y":-11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":110.7},
+{"wafer":"W07","die_x":-3,"die_y":-11,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":107.9},
+{"wafer":"W07","die_x":-2,"die_y":-11,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":106.1},
+{"wafer":"W07","die_x":-1,"die_y":-11,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":105.1},
+{"wafer":"W07","die_x":0,"die_y":-11,"zone":"mid","fail_type":"parametric","pass_fail":"FAIL","radius_mm":105.1},
+{"wafer":"W07","die_x":1,"die_y":-11,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":106.1},
+{"wafer":"W07","die_x":2,"die_y":-11,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":107.9},
+{"wafer":"W07","die_x":3,"die_y":-11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":110.7},
+{"wafer":"W07","die_x":4,"die_y":-11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":114.2},
+{"wafer":"W07","die_x":5,"die_y":-11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":118.5},
+{"wafer":"W07","die_x":6,"die_y":-11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":123.5},
+{"wafer":"W07","die_x":7,"die_y":-11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":129},
+{"wafer":"W07","die_x":8,"die_y":-11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":135.1},
+{"wafer":"W07","die_x":-10,"die_y":-10,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":134.4},
+{"wafer":"W07","die_x":-9,"die_y":-10,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":127.5},
+{"wafer":"W07","die_x":-8,"die_y":-10,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":121},
+{"wafer":"W07","die_x":-7,"die_y":-10,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":115.1},
+{"wafer":"W07","die_x":-6,"die_y":-10,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":109.8},
+{"wafer":"W07","die_x":-5,"die_y":-10,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":105.1},
+{"wafer":"W07","die_x":-4,"die_y":-10,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":101.2},
+{"wafer":"W07","die_x":-3,"die_y":-10,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":98.2},
+{"wafer":"W07","die_x":-2,"die_y":-10,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":96.2},
+{"wafer":"W07","die_x":-1,"die_y":-10,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":95.1},
+{"wafer":"W07","die_x":0,"die_y":-10,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":95.1},
+{"wafer":"W07","die_x":1,"die_y":-10,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":96.2},
+{"wafer":"W07","die_x":2,"die_y":-10,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":98.2},
+{"wafer":"W07","die_x":3,"die_y":-10,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":101.2},
+{"wafer":"W07","die_x":4,"die_y":-10,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":105.1},
+{"wafer":"W07","die_x":5,"die_y":-10,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":109.8},
+{"wafer":"W07","die_x":6,"die_y":-10,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":115.1},
+{"wafer":"W07","die_x":7,"die_y":-10,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":121},
+{"wafer":"W07","die_x":8,"die_y":-10,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":127.5},
+{"wafer":"W07","die_x":9,"die_y":-10,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":134.4},
+{"wafer":"W07","die_x":-11,"die_y":-9,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":135.1},
+{"wafer":"W07","die_x":-10,"die_y":-9,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":127.5},
+{"wafer":"W07","die_x":-9,"die_y":-9,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":120.2},
+{"wafer":"W07","die_x":-8,"die_y":-9,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":113.4},
+{"wafer":"W07","die_x":-7,"die_y":-9,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":107},
+{"wafer":"W07","die_x":-6,"die_y":-9,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":101.2},
+{"wafer":"W07","die_x":-5,"die_y":-9,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":96.2},
+{"wafer":"W07","die_x":-4,"die_y":-9,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":91.9},
+{"wafer":"W07","die_x":-3,"die_y":-9,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":88.6},
+{"wafer":"W07","die_x":-2,"die_y":-9,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":86.3},
+{"wafer":"W07","die_x":-1,"die_y":-9,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":85.1},
+{"wafer":"W07","die_x":0,"die_y":-9,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":85.1},
+{"wafer":"W07","die_x":1,"die_y":-9,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":86.3},
+{"wafer":"W07","die_x":2,"die_y":-9,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":88.6},
+{"wafer":"W07","die_x":3,"die_y":-9,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":91.9},
+{"wafer":"W07","die_x":4,"die_y":-9,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":96.2},
+{"wafer":"W07","die_x":5,"die_y":-9,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":101.2},
+{"wafer":"W07","die_x":6,"die_y":-9,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":107},
+{"wafer":"W07","die_x":7,"die_y":-9,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":113.4},
+{"wafer":"W07","die_x":8,"die_y":-9,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":120.2},
+{"wafer":"W07","die_x":9,"die_y":-9,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":127.5},
+{"wafer":"W07","die_x":10,"die_y":-9,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":135.1},
+{"wafer":"W07","die_x":-12,"die_y":-8,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":137.3},
+{"wafer":"W07","die_x":-11,"die_y":-8,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":129},
+{"wafer":"W07","die_x":-10,"die_y":-8,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":121},
+{"wafer":"W07","die_x":-9,"die_y":-8,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":113.4},
+{"wafer":"W07","die_x":-8,"die_y":-8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":106.1},
+{"wafer":"W07","die_x":-7,"die_y":-8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":99.2},
+{"wafer":"W07","die_x":-6,"die_y":-8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":93},
+{"wafer":"W07","die_x":-5,"die_y":-8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":87.5},
+{"wafer":"W07","die_x":-4,"die_y":-8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":82.8},
+{"wafer":"W07","die_x":-3,"die_y":-8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":79.1},
+{"wafer":"W07","die_x":-2,"die_y":-8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":76.5},
+{"wafer":"W07","die_x":-1,"die_y":-8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":75.2},
+{"wafer":"W07","die_x":0,"die_y":-8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":75.2},
+{"wafer":"W07","die_x":1,"die_y":-8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":76.5},
+{"wafer":"W07","die_x":2,"die_y":-8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":79.1},
+{"wafer":"W07","die_x":3,"die_y":-8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":82.8},
+{"wafer":"W07","die_x":4,"die_y":-8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":87.5},
+{"wafer":"W07","die_x":5,"die_y":-8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":93},
+{"wafer":"W07","die_x":6,"die_y":-8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":99.2},
+{"wafer":"W07","die_x":7,"die_y":-8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":106.1},
+{"wafer":"W07","die_x":8,"die_y":-8,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":113.4},
+{"wafer":"W07","die_x":9,"die_y":-8,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":121},
+{"wafer":"W07","die_x":10,"die_y":-8,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":129},
+{"wafer":"W07","die_x":11,"die_y":-8,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":137.3},
+{"wafer":"W07","die_x":-12,"die_y":-7,"zone":"edge","fail_type":"vth_shift","pass_fail":"FAIL","radius_mm":132.1},
+{"wafer":"W07","die_x":-11,"die_y":-7,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":123.5},
+{"wafer":"W07","die_x":-10,"die_y":-7,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":115.1},
+{"wafer":"W07","die_x":-9,"die_y":-7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":107},
+{"wafer":"W07","die_x":-8,"die_y":-7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":99.2},
+{"wafer":"W07","die_x":-7,"die_y":-7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":91.9},
+{"wafer":"W07","die_x":-6,"die_y":-7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":85.1},
+{"wafer":"W07","die_x":-5,"die_y":-7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":79.1},
+{"wafer":"W07","die_x":-4,"die_y":-7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":73.8},
+{"wafer":"W07","die_x":-3,"die_y":-7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":69.6},
+{"wafer":"W07","die_x":-2,"die_y":-7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":66.7},
+{"wafer":"W07","die_x":-1,"die_y":-7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":65.2},
+{"wafer":"W07","die_x":0,"die_y":-7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":65.2},
+{"wafer":"W07","die_x":1,"die_y":-7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":66.7},
+{"wafer":"W07","die_x":2,"die_y":-7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":69.6},
+{"wafer":"W07","die_x":3,"die_y":-7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":73.8},
+{"wafer":"W07","die_x":4,"die_y":-7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":79.1},
+{"wafer":"W07","die_x":5,"die_y":-7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":85.1},
+{"wafer":"W07","die_x":6,"die_y":-7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":91.9},
+{"wafer":"W07","die_x":7,"die_y":-7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":99.2},
+{"wafer":"W07","die_x":8,"die_y":-7,"zone":"mid","fail_type":"crack","pass_fail":"FAIL","radius_mm":107},
+{"wafer":"W07","die_x":9,"die_y":-7,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":115.1},
+{"wafer":"W07","die_x":10,"die_y":-7,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":123.5},
+{"wafer":"W07","die_x":11,"die_y":-7,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":132.1},
+{"wafer":"W07","die_x":-13,"die_y":-6,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":136.6},
+{"wafer":"W07","die_x":-12,"die_y":-6,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":127.5},
+{"wafer":"W07","die_x":-11,"die_y":-6,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":118.5},
+{"wafer":"W07","die_x":-10,"die_y":-6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":109.8},
+{"wafer":"W07","die_x":-9,"die_y":-6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":101.2},
+{"wafer":"W07","die_x":-8,"die_y":-6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":93},
+{"wafer":"W07","die_x":-7,"die_y":-6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":85.1},
+{"wafer":"W07","die_x":-6,"die_y":-6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":77.8},
+{"wafer":"W07","die_x":-5,"die_y":-6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":71.1},
+{"wafer":"W07","die_x":-4,"die_y":-6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":65.2},
+{"wafer":"W07","die_x":-3,"die_y":-6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":60.4},
+{"wafer":"W07","die_x":-2,"die_y":-6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":57},
+{"wafer":"W07","die_x":-1,"die_y":-6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":55.2},
+{"wafer":"W07","die_x":0,"die_y":-6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":55.2},
+{"wafer":"W07","die_x":1,"die_y":-6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":57},
+{"wafer":"W07","die_x":2,"die_y":-6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":60.4},
+{"wafer":"W07","die_x":3,"die_y":-6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":65.2},
+{"wafer":"W07","die_x":4,"die_y":-6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":71.1},
+{"wafer":"W07","die_x":5,"die_y":-6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":77.8},
+{"wafer":"W07","die_x":6,"die_y":-6,"zone":"mid","fail_type":"crack","pass_fail":"FAIL","radius_mm":85.1},
+{"wafer":"W07","die_x":7,"die_y":-6,"zone":"mid","fail_type":"crack","pass_fail":"FAIL","radius_mm":93},
+{"wafer":"W07","die_x":8,"die_y":-6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":101.2},
+{"wafer":"W07","die_x":9,"die_y":-6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":109.8},
+{"wafer":"W07","die_x":10,"die_y":-6,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":118.5},
+{"wafer":"W07","die_x":11,"die_y":-6,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":127.5},
+{"wafer":"W07","die_x":12,"die_y":-6,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":136.6},
+{"wafer":"W07","die_x":-13,"die_y":-5,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":132.9},
+{"wafer":"W07","die_x":-12,"die_y":-5,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":123.5},
+{"wafer":"W07","die_x":-11,"die_y":-5,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":114.2},
+{"wafer":"W07","die_x":-10,"die_y":-5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":105.1},
+{"wafer":"W07","die_x":-9,"die_y":-5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":96.2},
+{"wafer":"W07","die_x":-8,"die_y":-5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":87.5},
+{"wafer":"W07","die_x":-7,"die_y":-5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":79.1},
+{"wafer":"W07","die_x":-6,"die_y":-5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":71.1},
+{"wafer":"W07","die_x":-5,"die_y":-5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":63.6},
+{"wafer":"W07","die_x":-4,"die_y":-5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":57},
+{"wafer":"W07","die_x":-3,"die_y":-5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":51.5},
+{"wafer":"W07","die_x":-2,"die_y":-5,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":47.4},
+{"wafer":"W07","die_x":-1,"die_y":-5,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":45.3},
+{"wafer":"W07","die_x":0,"die_y":-5,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":45.3},
+{"wafer":"W07","die_x":1,"die_y":-5,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":47.4},
+{"wafer":"W07","die_x":2,"die_y":-5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":51.5},
+{"wafer":"W07","die_x":3,"die_y":-5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":57},
+{"wafer":"W07","die_x":4,"die_y":-5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":63.6},
+{"wafer":"W07","die_x":5,"die_y":-5,"zone":"mid","fail_type":"crack","pass_fail":"FAIL","radius_mm":71.1},
+{"wafer":"W07","die_x":6,"die_y":-5,"zone":"mid","fail_type":"crack","pass_fail":"FAIL","radius_mm":79.1},
+{"wafer":"W07","die_x":7,"die_y":-5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":87.5},
+{"wafer":"W07","die_x":8,"die_y":-5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":96.2},
+{"wafer":"W07","die_x":9,"die_y":-5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":105.1},
+{"wafer":"W07","die_x":10,"die_y":-5,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":114.2},
+{"wafer":"W07","die_x":11,"die_y":-5,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":123.5},
+{"wafer":"W07","die_x":12,"die_y":-5,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":132.9},
+{"wafer":"W07","die_x":-14,"die_y":-4,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":139.5},
+{"wafer":"W07","die_x":-13,"die_y":-4,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":129.8},
+{"wafer":"W07","die_x":-12,"die_y":-4,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":120.2},
+{"wafer":"W07","die_x":-11,"die_y":-4,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":110.7},
+{"wafer":"W07","die_x":-10,"die_y":-4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":101.2},
+{"wafer":"W07","die_x":-9,"die_y":-4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":91.9},
+{"wafer":"W07","die_x":-8,"die_y":-4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":82.8},
+{"wafer":"W07","die_x":-7,"die_y":-4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":73.8},
+{"wafer":"W07","die_x":-6,"die_y":-4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":65.2},
+{"wafer":"W07","die_x":-5,"die_y":-4,"zone":"mid","fail_type":"open_short","pass_fail":"FAIL","radius_mm":57},
+{"wafer":"W07","die_x":-4,"die_y":-4,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":49.5},
+{"wafer":"W07","die_x":-3,"die_y":-4,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":43},
+{"wafer":"W07","die_x":-2,"die_y":-4,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":38.1},
+{"wafer":"W07","die_x":-1,"die_y":-4,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":35.4},
+{"wafer":"W07","die_x":0,"die_y":-4,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":35.4},
+{"wafer":"W07","die_x":1,"die_y":-4,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":38.1},
+{"wafer":"W07","die_x":2,"die_y":-4,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":43},
+{"wafer":"W07","die_x":3,"die_y":-4,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":49.5},
+{"wafer":"W07","die_x":4,"die_y":-4,"zone":"mid","fail_type":"crack","pass_fail":"FAIL","radius_mm":57},
+{"wafer":"W07","die_x":5,"die_y":-4,"zone":"mid","fail_type":"crack","pass_fail":"FAIL","radius_mm":65.2},
+{"wafer":"W07","die_x":6,"die_y":-4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":73.8},
+{"wafer":"W07","die_x":7,"die_y":-4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":82.8},
+{"wafer":"W07","die_x":8,"die_y":-4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":91.9},
+{"wafer":"W07","die_x":9,"die_y":-4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":101.2},
+{"wafer":"W07","die_x":10,"die_y":-4,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":110.7},
+{"wafer":"W07","die_x":11,"die_y":-4,"zone":"edge","fail_type":"particle","pass_fail":"FAIL","radius_mm":120.2},
+{"wafer":"W07","die_x":12,"die_y":-4,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":129.8},
+{"wafer":"W07","die_x":13,"die_y":-4,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":139.5},
+{"wafer":"W07","die_x":-14,"die_y":-3,"zone":"edge","fail_type":"vth_shift","pass_fail":"FAIL","radius_mm":137.3},
+{"wafer":"W07","die_x":-13,"die_y":-3,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":127.5},
+{"wafer":"W07","die_x":-12,"die_y":-3,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":117.7},
+{"wafer":"W07","die_x":-11,"die_y":-3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":107.9},
+{"wafer":"W07","die_x":-10,"die_y":-3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":98.2},
+{"wafer":"W07","die_x":-9,"die_y":-3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":88.6},
+{"wafer":"W07","die_x":-8,"die_y":-3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":79.1},
+{"wafer":"W07","die_x":-7,"die_y":-3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":69.6},
+{"wafer":"W07","die_x":-6,"die_y":-3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":60.4},
+{"wafer":"W07","die_x":-5,"die_y":-3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":51.5},
+{"wafer":"W07","die_x":-4,"die_y":-3,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":43},
+{"wafer":"W07","die_x":-3,"die_y":-3,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":35.4},
+{"wafer":"W07","die_x":-2,"die_y":-3,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":29.2},
+{"wafer":"W07","die_x":-1,"die_y":-3,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":25.5},
+{"wafer":"W07","die_x":0,"die_y":-3,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":25.5},
+{"wafer":"W07","die_x":1,"die_y":-3,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":29.2},
+{"wafer":"W07","die_x":2,"die_y":-3,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":35.4},
+{"wafer":"W07","die_x":3,"die_y":-3,"zone":"center","fail_type":"crack","pass_fail":"FAIL","radius_mm":43},
+{"wafer":"W07","die_x":4,"die_y":-3,"zone":"mid","fail_type":"crack","pass_fail":"FAIL","radius_mm":51.5},
+{"wafer":"W07","die_x":5,"die_y":-3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":60.4},
+{"wafer":"W07","die_x":6,"die_y":-3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":69.6},
+{"wafer":"W07","die_x":7,"die_y":-3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":79.1},
+{"wafer":"W07","die_x":8,"die_y":-3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":88.6},
+{"wafer":"W07","die_x":9,"die_y":-3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":98.2},
+{"wafer":"W07","die_x":10,"die_y":-3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":107.9},
+{"wafer":"W07","die_x":11,"die_y":-3,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":117.7},
+{"wafer":"W07","die_x":12,"die_y":-3,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":127.5},
+{"wafer":"W07","die_x":13,"die_y":-3,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":137.3},
+{"wafer":"W07","die_x":-14,"die_y":-2,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":135.8},
+{"wafer":"W07","die_x":-13,"die_y":-2,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":125.9},
+{"wafer":"W07","die_x":-12,"die_y":-2,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":116},
+{"wafer":"W07","die_x":-11,"die_y":-2,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":106.1},
+{"wafer":"W07","die_x":-10,"die_y":-2,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":96.2},
+{"wafer":"W07","die_x":-9,"die_y":-2,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":86.3},
+{"wafer":"W07","die_x":-8,"die_y":-2,"zone":"mid","fail_type":"parametric","pass_fail":"FAIL","radius_mm":76.5},
+{"wafer":"W07","die_x":-7,"die_y":-2,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":66.7},
+{"wafer":"W07","die_x":-6,"die_y":-2,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":57},
+{"wafer":"W07","die_x":-5,"die_y":-2,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":47.4},
+{"wafer":"W07","die_x":-4,"die_y":-2,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":38.1},
+{"wafer":"W07","die_x":-3,"die_y":-2,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":29.2},
+{"wafer":"W07","die_x":-2,"die_y":-2,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":21.2},
+{"wafer":"W07","die_x":-1,"die_y":-2,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":15.8},
+{"wafer":"W07","die_x":0,"die_y":-2,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":15.8},
+{"wafer":"W07","die_x":1,"die_y":-2,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":21.2},
+{"wafer":"W07","die_x":2,"die_y":-2,"zone":"center","fail_type":"crack","pass_fail":"FAIL","radius_mm":29.2},
+{"wafer":"W07","die_x":3,"die_y":-2,"zone":"center","fail_type":"crack","pass_fail":"FAIL","radius_mm":38.1},
+{"wafer":"W07","die_x":4,"die_y":-2,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":47.4},
+{"wafer":"W07","die_x":5,"die_y":-2,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":57},
+{"wafer":"W07","die_x":6,"die_y":-2,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":66.7},
+{"wafer":"W07","die_x":7,"die_y":-2,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":76.5},
+{"wafer":"W07","die_x":8,"die_y":-2,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":86.3},
+{"wafer":"W07","die_x":9,"die_y":-2,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":96.2},
+{"wafer":"W07","die_x":10,"die_y":-2,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":106.1},
+{"wafer":"W07","die_x":11,"die_y":-2,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":116},
+{"wafer":"W07","die_x":12,"die_y":-2,"zone":"edge","fail_type":"leakage","pass_fail":"FAIL","radius_mm":125.9},
+{"wafer":"W07","die_x":13,"die_y":-2,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":135.8},
+{"wafer":"W07","die_x":-14,"die_y":-1,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":135.1},
+{"wafer":"W07","die_x":-13,"die_y":-1,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":125.1},
+{"wafer":"W07","die_x":-12,"die_y":-1,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":115.1},
+{"wafer":"W07","die_x":-11,"die_y":-1,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":105.1},
+{"wafer":"W07","die_x":-10,"die_y":-1,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":95.1},
+{"wafer":"W07","die_x":-9,"die_y":-1,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":85.1},
+{"wafer":"W07","die_x":-8,"die_y":-1,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":75.2},
+{"wafer":"W07","die_x":-7,"die_y":-1,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":65.2},
+{"wafer":"W07","die_x":-6,"die_y":-1,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":55.2},
+{"wafer":"W07","die_x":-5,"die_y":-1,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":45.3},
+{"wafer":"W07","die_x":-4,"die_y":-1,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":35.4},
+{"wafer":"W07","die_x":-3,"die_y":-1,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":25.5},
+{"wafer":"W07","die_x":-2,"die_y":-1,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":15.8},
+{"wafer":"W07","die_x":-1,"die_y":-1,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":7.1},
+{"wafer":"W07","die_x":0,"die_y":-1,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":7.1},
+{"wafer":"W07","die_x":1,"die_y":-1,"zone":"center","fail_type":"crack","pass_fail":"FAIL","radius_mm":15.8},
+{"wafer":"W07","die_x":2,"die_y":-1,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":25.5},
+{"wafer":"W07","die_x":3,"die_y":-1,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":35.4},
+{"wafer":"W07","die_x":4,"die_y":-1,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":45.3},
+{"wafer":"W07","die_x":5,"die_y":-1,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":55.2},
+{"wafer":"W07","die_x":6,"die_y":-1,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":65.2},
+{"wafer":"W07","die_x":7,"die_y":-1,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":75.2},
+{"wafer":"W07","die_x":8,"die_y":-1,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":85.1},
+{"wafer":"W07","die_x":9,"die_y":-1,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":95.1},
+{"wafer":"W07","die_x":10,"die_y":-1,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":105.1},
+{"wafer":"W07","die_x":11,"die_y":-1,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":115.1},
+{"wafer":"W07","die_x":12,"die_y":-1,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":125.1},
+{"wafer":"W07","die_x":13,"die_y":-1,"zone":"edge","fail_type":"open_short","pass_fail":"FAIL","radius_mm":135.1},
+{"wafer":"W07","die_x":-14,"die_y":0,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":135.1},
+{"wafer":"W07","die_x":-13,"die_y":0,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":125.1},
+{"wafer":"W07","die_x":-12,"die_y":0,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":115.1},
+{"wafer":"W07","die_x":-11,"die_y":0,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":105.1},
+{"wafer":"W07","die_x":-10,"die_y":0,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":95.1},
+{"wafer":"W07","die_x":-9,"die_y":0,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":85.1},
+{"wafer":"W07","die_x":-8,"die_y":0,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":75.2},
+{"wafer":"W07","die_x":-7,"die_y":0,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":65.2},
+{"wafer":"W07","die_x":-6,"die_y":0,"zone":"mid","fail_type":"parametric","pass_fail":"FAIL","radius_mm":55.2},
+{"wafer":"W07","die_x":-5,"die_y":0,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":45.3},
+{"wafer":"W07","die_x":-4,"die_y":0,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":35.4},
+{"wafer":"W07","die_x":-3,"die_y":0,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":25.5},
+{"wafer":"W07","die_x":-2,"die_y":0,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":15.8},
+{"wafer":"W07","die_x":-1,"die_y":0,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":7.1},
+{"wafer":"W07","die_x":0,"die_y":0,"zone":"center","fail_type":"crack","pass_fail":"FAIL","radius_mm":7.1},
+{"wafer":"W07","die_x":1,"die_y":0,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":15.8},
+{"wafer":"W07","die_x":2,"die_y":0,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":25.5},
+{"wafer":"W07","die_x":3,"die_y":0,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":35.4},
+{"wafer":"W07","die_x":4,"die_y":0,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":45.3},
+{"wafer":"W07","die_x":5,"die_y":0,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":55.2},
+{"wafer":"W07","die_x":6,"die_y":0,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":65.2},
+{"wafer":"W07","die_x":7,"die_y":0,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":75.2},
+{"wafer":"W07","die_x":8,"die_y":0,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":85.1},
+{"wafer":"W07","die_x":9,"die_y":0,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":95.1},
+{"wafer":"W07","die_x":10,"die_y":0,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":105.1},
+{"wafer":"W07","die_x":11,"die_y":0,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":115.1},
+{"wafer":"W07","die_x":12,"die_y":0,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":125.1},
+{"wafer":"W07","die_x":13,"die_y":0,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":135.1},
+{"wafer":"W07","die_x":-14,"die_y":1,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":135.8},
+{"wafer":"W07","die_x":-13,"die_y":1,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":125.9},
+{"wafer":"W07","die_x":-12,"die_y":1,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":116},
+{"wafer":"W07","die_x":-11,"die_y":1,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":106.1},
+{"wafer":"W07","die_x":-10,"die_y":1,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":96.2},
+{"wafer":"W07","die_x":-9,"die_y":1,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":86.3},
+{"wafer":"W07","die_x":-8,"die_y":1,"zone":"mid","fail_type":"open_short","pass_fail":"FAIL","radius_mm":76.5},
+{"wafer":"W07","die_x":-7,"die_y":1,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":66.7},
+{"wafer":"W07","die_x":-6,"die_y":1,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":57},
+{"wafer":"W07","die_x":-5,"die_y":1,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":47.4},
+{"wafer":"W07","die_x":-4,"die_y":1,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":38.1},
+{"wafer":"W07","die_x":-3,"die_y":1,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":29.2},
+{"wafer":"W07","die_x":-2,"die_y":1,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":21.2},
+{"wafer":"W07","die_x":-1,"die_y":1,"zone":"center","fail_type":"crack","pass_fail":"FAIL","radius_mm":15.8},
+{"wafer":"W07","die_x":0,"die_y":1,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":15.8},
+{"wafer":"W07","die_x":1,"die_y":1,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":21.2},
+{"wafer":"W07","die_x":2,"die_y":1,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":29.2},
+{"wafer":"W07","die_x":3,"die_y":1,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":38.1},
+{"wafer":"W07","die_x":4,"die_y":1,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":47.4},
+{"wafer":"W07","die_x":5,"die_y":1,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":57},
+{"wafer":"W07","die_x":6,"die_y":1,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":66.7},
+{"wafer":"W07","die_x":7,"die_y":1,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":76.5},
+{"wafer":"W07","die_x":8,"die_y":1,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":86.3},
+{"wafer":"W07","die_x":9,"die_y":1,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":96.2},
+{"wafer":"W07","die_x":10,"die_y":1,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":106.1},
+{"wafer":"W07","die_x":11,"die_y":1,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":116},
+{"wafer":"W07","die_x":12,"die_y":1,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":125.9},
+{"wafer":"W07","die_x":13,"die_y":1,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":135.8},
+{"wafer":"W07","die_x":-14,"die_y":2,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":137.3},
+{"wafer":"W07","die_x":-13,"die_y":2,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":127.5},
+{"wafer":"W07","die_x":-12,"die_y":2,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":117.7},
+{"wafer":"W07","die_x":-11,"die_y":2,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":107.9},
+{"wafer":"W07","die_x":-10,"die_y":2,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":98.2},
+{"wafer":"W07","die_x":-9,"die_y":2,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":88.6},
+{"wafer":"W07","die_x":-8,"die_y":2,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":79.1},
+{"wafer":"W07","die_x":-7,"die_y":2,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":69.6},
+{"wafer":"W07","die_x":-6,"die_y":2,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":60.4},
+{"wafer":"W07","die_x":-5,"die_y":2,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":51.5},
+{"wafer":"W07","die_x":-4,"die_y":2,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":43},
+{"wafer":"W07","die_x":-3,"die_y":2,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":35.4},
+{"wafer":"W07","die_x":-2,"die_y":2,"zone":"center","fail_type":"crack","pass_fail":"FAIL","radius_mm":29.2},
+{"wafer":"W07","die_x":-1,"die_y":2,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":25.5},
+{"wafer":"W07","die_x":0,"die_y":2,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":25.5},
+{"wafer":"W07","die_x":1,"die_y":2,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":29.2},
+{"wafer":"W07","die_x":2,"die_y":2,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":35.4},
+{"wafer":"W07","die_x":3,"die_y":2,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":43},
+{"wafer":"W07","die_x":4,"die_y":2,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":51.5},
+{"wafer":"W07","die_x":5,"die_y":2,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":60.4},
+{"wafer":"W07","die_x":6,"die_y":2,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":69.6},
+{"wafer":"W07","die_x":7,"die_y":2,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":79.1},
+{"wafer":"W07","die_x":8,"die_y":2,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":88.6},
+{"wafer":"W07","die_x":9,"die_y":2,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":98.2},
+{"wafer":"W07","die_x":10,"die_y":2,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":107.9},
+{"wafer":"W07","die_x":11,"die_y":2,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":117.7},
+{"wafer":"W07","die_x":12,"die_y":2,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":127.5},
+{"wafer":"W07","die_x":13,"die_y":2,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":137.3},
+{"wafer":"W07","die_x":-14,"die_y":3,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":139.5},
+{"wafer":"W07","die_x":-13,"die_y":3,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":129.8},
+{"wafer":"W07","die_x":-12,"die_y":3,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":120.2},
+{"wafer":"W07","die_x":-11,"die_y":3,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":110.7},
+{"wafer":"W07","die_x":-10,"die_y":3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":101.2},
+{"wafer":"W07","die_x":-9,"die_y":3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":91.9},
+{"wafer":"W07","die_x":-8,"die_y":3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":82.8},
+{"wafer":"W07","die_x":-7,"die_y":3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":73.8},
+{"wafer":"W07","die_x":-6,"die_y":3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":65.2},
+{"wafer":"W07","die_x":-5,"die_y":3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":57},
+{"wafer":"W07","die_x":-4,"die_y":3,"zone":"center","fail_type":"crack","pass_fail":"FAIL","radius_mm":49.5},
+{"wafer":"W07","die_x":-3,"die_y":3,"zone":"center","fail_type":"crack","pass_fail":"FAIL","radius_mm":43},
+{"wafer":"W07","die_x":-2,"die_y":3,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":38.1},
+{"wafer":"W07","die_x":-1,"die_y":3,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":35.4},
+{"wafer":"W07","die_x":0,"die_y":3,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":35.4},
+{"wafer":"W07","die_x":1,"die_y":3,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":38.1},
+{"wafer":"W07","die_x":2,"die_y":3,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":43},
+{"wafer":"W07","die_x":3,"die_y":3,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":49.5},
+{"wafer":"W07","die_x":4,"die_y":3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":57},
+{"wafer":"W07","die_x":5,"die_y":3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":65.2},
+{"wafer":"W07","die_x":6,"die_y":3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":73.8},
+{"wafer":"W07","die_x":7,"die_y":3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":82.8},
+{"wafer":"W07","die_x":8,"die_y":3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":91.9},
+{"wafer":"W07","die_x":9,"die_y":3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":101.2},
+{"wafer":"W07","die_x":10,"die_y":3,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":110.7},
+{"wafer":"W07","die_x":11,"die_y":3,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":120.2},
+{"wafer":"W07","die_x":12,"die_y":3,"zone":"edge","fail_type":"vth_shift","pass_fail":"FAIL","radius_mm":129.8},
+{"wafer":"W07","die_x":13,"die_y":3,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":139.5},
+{"wafer":"W07","die_x":-13,"die_y":4,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":132.9},
+{"wafer":"W07","die_x":-12,"die_y":4,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":123.5},
+{"wafer":"W07","die_x":-11,"die_y":4,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":114.2},
+{"wafer":"W07","die_x":-10,"die_y":4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":105.1},
+{"wafer":"W07","die_x":-9,"die_y":4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":96.2},
+{"wafer":"W07","die_x":-8,"die_y":4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":87.5},
+{"wafer":"W07","die_x":-7,"die_y":4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":79.1},
+{"wafer":"W07","die_x":-6,"die_y":4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":71.1},
+{"wafer":"W07","die_x":-5,"die_y":4,"zone":"mid","fail_type":"crack","pass_fail":"FAIL","radius_mm":63.6},
+{"wafer":"W07","die_x":-4,"die_y":4,"zone":"mid","fail_type":"crack","pass_fail":"FAIL","radius_mm":57},
+{"wafer":"W07","die_x":-3,"die_y":4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":51.5},
+{"wafer":"W07","die_x":-2,"die_y":4,"zone":"center","fail_type":"particle","pass_fail":"FAIL","radius_mm":47.4},
+{"wafer":"W07","die_x":-1,"die_y":4,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":45.3},
+{"wafer":"W07","die_x":0,"die_y":4,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":45.3},
+{"wafer":"W07","die_x":1,"die_y":4,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":47.4},
+{"wafer":"W07","die_x":2,"die_y":4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":51.5},
+{"wafer":"W07","die_x":3,"die_y":4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":57},
+{"wafer":"W07","die_x":4,"die_y":4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":63.6},
+{"wafer":"W07","die_x":5,"die_y":4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":71.1},
+{"wafer":"W07","die_x":6,"die_y":4,"zone":"mid","fail_type":"open_short","pass_fail":"FAIL","radius_mm":79.1},
+{"wafer":"W07","die_x":7,"die_y":4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":87.5},
+{"wafer":"W07","die_x":8,"die_y":4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":96.2},
+{"wafer":"W07","die_x":9,"die_y":4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":105.1},
+{"wafer":"W07","die_x":10,"die_y":4,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":114.2},
+{"wafer":"W07","die_x":11,"die_y":4,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":123.5},
+{"wafer":"W07","die_x":12,"die_y":4,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":132.9},
+{"wafer":"W07","die_x":-13,"die_y":5,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":136.6},
+{"wafer":"W07","die_x":-12,"die_y":5,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":127.5},
+{"wafer":"W07","die_x":-11,"die_y":5,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":118.5},
+{"wafer":"W07","die_x":-10,"die_y":5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":109.8},
+{"wafer":"W07","die_x":-9,"die_y":5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":101.2},
+{"wafer":"W07","die_x":-8,"die_y":5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":93},
+{"wafer":"W07","die_x":-7,"die_y":5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":85.1},
+{"wafer":"W07","die_x":-6,"die_y":5,"zone":"mid","fail_type":"crack","pass_fail":"FAIL","radius_mm":77.8},
+{"wafer":"W07","die_x":-5,"die_y":5,"zone":"mid","fail_type":"crack","pass_fail":"FAIL","radius_mm":71.1},
+{"wafer":"W07","die_x":-4,"die_y":5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":65.2},
+{"wafer":"W07","die_x":-3,"die_y":5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":60.4},
+{"wafer":"W07","die_x":-2,"die_y":5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":57},
+{"wafer":"W07","die_x":-1,"die_y":5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":55.2},
+{"wafer":"W07","die_x":0,"die_y":5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":55.2},
+{"wafer":"W07","die_x":1,"die_y":5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":57},
+{"wafer":"W07","die_x":2,"die_y":5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":60.4},
+{"wafer":"W07","die_x":3,"die_y":5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":65.2},
+{"wafer":"W07","die_x":4,"die_y":5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":71.1},
+{"wafer":"W07","die_x":5,"die_y":5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":77.8},
+{"wafer":"W07","die_x":6,"die_y":5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":85.1},
+{"wafer":"W07","die_x":7,"die_y":5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":93},
+{"wafer":"W07","die_x":8,"die_y":5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":101.2},
+{"wafer":"W07","die_x":9,"die_y":5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":109.8},
+{"wafer":"W07","die_x":10,"die_y":5,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":118.5},
+{"wafer":"W07","die_x":11,"die_y":5,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":127.5},
+{"wafer":"W07","die_x":12,"die_y":5,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":136.6},
+{"wafer":"W07","die_x":-12,"die_y":6,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":132.1},
+{"wafer":"W07","die_x":-11,"die_y":6,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":123.5},
+{"wafer":"W07","die_x":-10,"die_y":6,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":115.1},
+{"wafer":"W07","die_x":-9,"die_y":6,"zone":"mid","fail_type":"particle","pass_fail":"FAIL","radius_mm":107},
+{"wafer":"W07","die_x":-8,"die_y":6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":99.2},
+{"wafer":"W07","die_x":-7,"die_y":6,"zone":"mid","fail_type":"crack","pass_fail":"FAIL","radius_mm":91.9},
+{"wafer":"W07","die_x":-6,"die_y":6,"zone":"mid","fail_type":"crack","pass_fail":"FAIL","radius_mm":85.1},
+{"wafer":"W07","die_x":-5,"die_y":6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":79.1},
+{"wafer":"W07","die_x":-4,"die_y":6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":73.8},
+{"wafer":"W07","die_x":-3,"die_y":6,"zone":"mid","fail_type":"particle","pass_fail":"FAIL","radius_mm":69.6},
+{"wafer":"W07","die_x":-2,"die_y":6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":66.7},
+{"wafer":"W07","die_x":-1,"die_y":6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":65.2},
+{"wafer":"W07","die_x":0,"die_y":6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":65.2},
+{"wafer":"W07","die_x":1,"die_y":6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":66.7},
+{"wafer":"W07","die_x":2,"die_y":6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":69.6},
+{"wafer":"W07","die_x":3,"die_y":6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":73.8},
+{"wafer":"W07","die_x":4,"die_y":6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":79.1},
+{"wafer":"W07","die_x":5,"die_y":6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":85.1},
+{"wafer":"W07","die_x":6,"die_y":6,"zone":"mid","fail_type":"parametric","pass_fail":"FAIL","radius_mm":91.9},
+{"wafer":"W07","die_x":7,"die_y":6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":99.2},
+{"wafer":"W07","die_x":8,"die_y":6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":107},
+{"wafer":"W07","die_x":9,"die_y":6,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":115.1},
+{"wafer":"W07","die_x":10,"die_y":6,"zone":"edge","fail_type":"leakage","pass_fail":"FAIL","radius_mm":123.5},
+{"wafer":"W07","die_x":11,"die_y":6,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":132.1},
+{"wafer":"W07","die_x":-12,"die_y":7,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":137.3},
+{"wafer":"W07","die_x":-11,"die_y":7,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":129},
+{"wafer":"W07","die_x":-10,"die_y":7,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":121},
+{"wafer":"W07","die_x":-9,"die_y":7,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":113.4},
+{"wafer":"W07","die_x":-8,"die_y":7,"zone":"mid","fail_type":"crack","pass_fail":"FAIL","radius_mm":106.1},
+{"wafer":"W07","die_x":-7,"die_y":7,"zone":"mid","fail_type":"crack","pass_fail":"FAIL","radius_mm":99.2},
+{"wafer":"W07","die_x":-6,"die_y":7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":93},
+{"wafer":"W07","die_x":-5,"die_y":7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":87.5},
+{"wafer":"W07","die_x":-4,"die_y":7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":82.8},
+{"wafer":"W07","die_x":-3,"die_y":7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":79.1},
+{"wafer":"W07","die_x":-2,"die_y":7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":76.5},
+{"wafer":"W07","die_x":-1,"die_y":7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":75.2},
+{"wafer":"W07","die_x":0,"die_y":7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":75.2},
+{"wafer":"W07","die_x":1,"die_y":7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":76.5},
+{"wafer":"W07","die_x":2,"die_y":7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":79.1},
+{"wafer":"W07","die_x":3,"die_y":7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":82.8},
+{"wafer":"W07","die_x":4,"die_y":7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":87.5},
+{"wafer":"W07","die_x":5,"die_y":7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":93},
+{"wafer":"W07","die_x":6,"die_y":7,"zone":"mid","fail_type":"parametric","pass_fail":"FAIL","radius_mm":99.2},
+{"wafer":"W07","die_x":7,"die_y":7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":106.1},
+{"wafer":"W07","die_x":8,"die_y":7,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":113.4},
+{"wafer":"W07","die_x":9,"die_y":7,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":121},
+{"wafer":"W07","die_x":10,"die_y":7,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":129},
+{"wafer":"W07","die_x":11,"die_y":7,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":137.3},
+{"wafer":"W07","die_x":-11,"die_y":8,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":135.1},
+{"wafer":"W07","die_x":-10,"die_y":8,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":127.5},
+{"wafer":"W07","die_x":-9,"die_y":8,"zone":"edge","fail_type":"vth_shift","pass_fail":"FAIL","radius_mm":120.2},
+{"wafer":"W07","die_x":-8,"die_y":8,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":113.4},
+{"wafer":"W07","die_x":-7,"die_y":8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":107},
+{"wafer":"W07","die_x":-6,"die_y":8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":101.2},
+{"wafer":"W07","die_x":-5,"die_y":8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":96.2},
+{"wafer":"W07","die_x":-4,"die_y":8,"zone":"mid","fail_type":"parametric","pass_fail":"FAIL","radius_mm":91.9},
+{"wafer":"W07","die_x":-3,"die_y":8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":88.6},
+{"wafer":"W07","die_x":-2,"die_y":8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":86.3},
+{"wafer":"W07","die_x":-1,"die_y":8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":85.1},
+{"wafer":"W07","die_x":0,"die_y":8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":85.1},
+{"wafer":"W07","die_x":1,"die_y":8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":86.3},
+{"wafer":"W07","die_x":2,"die_y":8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":88.6},
+{"wafer":"W07","die_x":3,"die_y":8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":91.9},
+{"wafer":"W07","die_x":4,"die_y":8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":96.2},
+{"wafer":"W07","die_x":5,"die_y":8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":101.2},
+{"wafer":"W07","die_x":6,"die_y":8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":107},
+{"wafer":"W07","die_x":7,"die_y":8,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":113.4},
+{"wafer":"W07","die_x":8,"die_y":8,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":120.2},
+{"wafer":"W07","die_x":9,"die_y":8,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":127.5},
+{"wafer":"W07","die_x":10,"die_y":8,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":135.1},
+{"wafer":"W07","die_x":-10,"die_y":9,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":134.4},
+{"wafer":"W07","die_x":-9,"die_y":9,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":127.5},
+{"wafer":"W07","die_x":-8,"die_y":9,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":121},
+{"wafer":"W07","die_x":-7,"die_y":9,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":115.1},
+{"wafer":"W07","die_x":-6,"die_y":9,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":109.8},
+{"wafer":"W07","die_x":-5,"die_y":9,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":105.1},
+{"wafer":"W07","die_x":-4,"die_y":9,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":101.2},
+{"wafer":"W07","die_x":-3,"die_y":9,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":98.2},
+{"wafer":"W07","die_x":-2,"die_y":9,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":96.2},
+{"wafer":"W07","die_x":-1,"die_y":9,"zone":"mid","fail_type":"parametric","pass_fail":"FAIL","radius_mm":95.1},
+{"wafer":"W07","die_x":0,"die_y":9,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":95.1},
+{"wafer":"W07","die_x":1,"die_y":9,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":96.2},
+{"wafer":"W07","die_x":2,"die_y":9,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":98.2},
+{"wafer":"W07","die_x":3,"die_y":9,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":101.2},
+{"wafer":"W07","die_x":4,"die_y":9,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":105.1},
+{"wafer":"W07","die_x":5,"die_y":9,"zone":"mid","fail_type":"open_short","pass_fail":"FAIL","radius_mm":109.8},
+{"wafer":"W07","die_x":6,"die_y":9,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":115.1},
+{"wafer":"W07","die_x":7,"die_y":9,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":121},
+{"wafer":"W07","die_x":8,"die_y":9,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":127.5},
+{"wafer":"W07","die_x":9,"die_y":9,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":134.4},
+{"wafer":"W07","die_x":-9,"die_y":10,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":135.1},
+{"wafer":"W07","die_x":-8,"die_y":10,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":129},
+{"wafer":"W07","die_x":-7,"die_y":10,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":123.5},
+{"wafer":"W07","die_x":-6,"die_y":10,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":118.5},
+{"wafer":"W07","die_x":-5,"die_y":10,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":114.2},
+{"wafer":"W07","die_x":-4,"die_y":10,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":110.7},
+{"wafer":"W07","die_x":-3,"die_y":10,"zone":"mid","fail_type":"parametric","pass_fail":"FAIL","radius_mm":107.9},
+{"wafer":"W07","die_x":-2,"die_y":10,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":106.1},
+{"wafer":"W07","die_x":-1,"die_y":10,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":105.1},
+{"wafer":"W07","die_x":0,"die_y":10,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":105.1},
+{"wafer":"W07","die_x":1,"die_y":10,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":106.1},
+{"wafer":"W07","die_x":2,"die_y":10,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":107.9},
+{"wafer":"W07","die_x":3,"die_y":10,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":110.7},
+{"wafer":"W07","die_x":4,"die_y":10,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":114.2},
+{"wafer":"W07","die_x":5,"die_y":10,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":118.5},
+{"wafer":"W07","die_x":6,"die_y":10,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":123.5},
+{"wafer":"W07","die_x":7,"die_y":10,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":129},
+{"wafer":"W07","die_x":8,"die_y":10,"zone":"edge","fail_type":"leakage","pass_fail":"FAIL","radius_mm":135.1},
+{"wafer":"W07","die_x":-8,"die_y":11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":137.3},
+{"wafer":"W07","die_x":-7,"die_y":11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":132.1},
+{"wafer":"W07","die_x":-6,"die_y":11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":127.5},
+{"wafer":"W07","die_x":-5,"die_y":11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":123.5},
+{"wafer":"W07","die_x":-4,"die_y":11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":120.2},
+{"wafer":"W07","die_x":-3,"die_y":11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":117.7},
+{"wafer":"W07","die_x":-2,"die_y":11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":116},
+{"wafer":"W07","die_x":-1,"die_y":11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":115.1},
+{"wafer":"W07","die_x":0,"die_y":11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":115.1},
+{"wafer":"W07","die_x":1,"die_y":11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":116},
+{"wafer":"W07","die_x":2,"die_y":11,"zone":"edge","fail_type":"open_short","pass_fail":"FAIL","radius_mm":117.7},
+{"wafer":"W07","die_x":3,"die_y":11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":120.2},
+{"wafer":"W07","die_x":4,"die_y":11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":123.5},
+{"wafer":"W07","die_x":5,"die_y":11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":127.5},
+{"wafer":"W07","die_x":6,"die_y":11,"zone":"edge","fail_type":"particle","pass_fail":"FAIL","radius_mm":132.1},
+{"wafer":"W07","die_x":7,"die_y":11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":137.3},
+{"wafer":"W07","die_x":-6,"die_y":12,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":136.6},
+{"wafer":"W07","die_x":-5,"die_y":12,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":132.9},
+{"wafer":"W07","die_x":-4,"die_y":12,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":129.8},
+{"wafer":"W07","die_x":-3,"die_y":12,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":127.5},
+{"wafer":"W07","die_x":-2,"die_y":12,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":125.9},
+{"wafer":"W07","die_x":-1,"die_y":12,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":125.1},
+{"wafer":"W07","die_x":0,"die_y":12,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":125.1},
+{"wafer":"W07","die_x":1,"die_y":12,"zone":"edge","fail_type":"leakage","pass_fail":"FAIL","radius_mm":125.9},
+{"wafer":"W07","die_x":2,"die_y":12,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":127.5},
+{"wafer":"W07","die_x":3,"die_y":12,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":129.8},
+{"wafer":"W07","die_x":4,"die_y":12,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":132.9},
+{"wafer":"W07","die_x":5,"die_y":12,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":136.6},
+{"wafer":"W07","die_x":-4,"die_y":13,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":139.5},
+{"wafer":"W07","die_x":-3,"die_y":13,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":137.3},
+{"wafer":"W07","die_x":-2,"die_y":13,"zone":"edge","fail_type":"particle","pass_fail":"FAIL","radius_mm":135.8},
+{"wafer":"W07","die_x":-1,"die_y":13,"zone":"edge","fail_type":"leakage","pass_fail":"FAIL","radius_mm":135.1},
+{"wafer":"W07","die_x":0,"die_y":13,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":135.1},
+{"wafer":"W07","die_x":1,"die_y":13,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":135.8},
+{"wafer":"W07","die_x":2,"die_y":13,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":137.3},
+{"wafer":"W07","die_x":3,"die_y":13,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":139.5},
+{"wafer":"W21","die_x":-4,"die_y":-14,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":139.5},
+{"wafer":"W21","die_x":-3,"die_y":-14,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":137.3},
+{"wafer":"W21","die_x":-2,"die_y":-14,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":135.8},
+{"wafer":"W21","die_x":-1,"die_y":-14,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":135.1},
+{"wafer":"W21","die_x":0,"die_y":-14,"zone":"edge","fail_type":"leakage","pass_fail":"FAIL","radius_mm":135.1},
+{"wafer":"W21","die_x":1,"die_y":-14,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":135.8},
+{"wafer":"W21","die_x":2,"die_y":-14,"zone":"edge","fail_type":"leakage","pass_fail":"FAIL","radius_mm":137.3},
+{"wafer":"W21","die_x":3,"die_y":-14,"zone":"edge","fail_type":"parametric","pass_fail":"FAIL","radius_mm":139.5},
+{"wafer":"W21","die_x":-6,"die_y":-13,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":136.6},
+{"wafer":"W21","die_x":-5,"die_y":-13,"zone":"edge","fail_type":"leakage","pass_fail":"FAIL","radius_mm":132.9},
+{"wafer":"W21","die_x":-4,"die_y":-13,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":129.8},
+{"wafer":"W21","die_x":-3,"die_y":-13,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":127.5},
+{"wafer":"W21","die_x":-2,"die_y":-13,"zone":"edge","fail_type":"vth_shift","pass_fail":"FAIL","radius_mm":125.9},
+{"wafer":"W21","die_x":-1,"die_y":-13,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":125.1},
+{"wafer":"W21","die_x":0,"die_y":-13,"zone":"edge","fail_type":"vth_shift","pass_fail":"FAIL","radius_mm":125.1},
+{"wafer":"W21","die_x":1,"die_y":-13,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":125.9},
+{"wafer":"W21","die_x":2,"die_y":-13,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":127.5},
+{"wafer":"W21","die_x":3,"die_y":-13,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":129.8},
+{"wafer":"W21","die_x":4,"die_y":-13,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":132.9},
+{"wafer":"W21","die_x":5,"die_y":-13,"zone":"edge","fail_type":"vth_shift","pass_fail":"FAIL","radius_mm":136.6},
+{"wafer":"W21","die_x":-8,"die_y":-12,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":137.3},
+{"wafer":"W21","die_x":-7,"die_y":-12,"zone":"edge","fail_type":"vth_shift","pass_fail":"FAIL","radius_mm":132.1},
+{"wafer":"W21","die_x":-6,"die_y":-12,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":127.5},
+{"wafer":"W21","die_x":-5,"die_y":-12,"zone":"edge","fail_type":"vth_shift","pass_fail":"FAIL","radius_mm":123.5},
+{"wafer":"W21","die_x":-4,"die_y":-12,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":120.2},
+{"wafer":"W21","die_x":-3,"die_y":-12,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":117.7},
+{"wafer":"W21","die_x":-2,"die_y":-12,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":116},
+{"wafer":"W21","die_x":-1,"die_y":-12,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":115.1},
+{"wafer":"W21","die_x":0,"die_y":-12,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":115.1},
+{"wafer":"W21","die_x":1,"die_y":-12,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":116},
+{"wafer":"W21","die_x":2,"die_y":-12,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":117.7},
+{"wafer":"W21","die_x":3,"die_y":-12,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":120.2},
+{"wafer":"W21","die_x":4,"die_y":-12,"zone":"edge","fail_type":"vth_shift","pass_fail":"FAIL","radius_mm":123.5},
+{"wafer":"W21","die_x":5,"die_y":-12,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":127.5},
+{"wafer":"W21","die_x":6,"die_y":-12,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":132.1},
+{"wafer":"W21","die_x":7,"die_y":-12,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":137.3},
+{"wafer":"W21","die_x":-9,"die_y":-11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":135.1},
+{"wafer":"W21","die_x":-8,"die_y":-11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":129},
+{"wafer":"W21","die_x":-7,"die_y":-11,"zone":"edge","fail_type":"leakage","pass_fail":"FAIL","radius_mm":123.5},
+{"wafer":"W21","die_x":-6,"die_y":-11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":118.5},
+{"wafer":"W21","die_x":-5,"die_y":-11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":114.2},
+{"wafer":"W21","die_x":-4,"die_y":-11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":110.7},
+{"wafer":"W21","die_x":-3,"die_y":-11,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":107.9},
+{"wafer":"W21","die_x":-2,"die_y":-11,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":106.1},
+{"wafer":"W21","die_x":-1,"die_y":-11,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":105.1},
+{"wafer":"W21","die_x":0,"die_y":-11,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":105.1},
+{"wafer":"W21","die_x":1,"die_y":-11,"zone":"mid","fail_type":"open_short","pass_fail":"FAIL","radius_mm":106.1},
+{"wafer":"W21","die_x":2,"die_y":-11,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":107.9},
+{"wafer":"W21","die_x":3,"die_y":-11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":110.7},
+{"wafer":"W21","die_x":4,"die_y":-11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":114.2},
+{"wafer":"W21","die_x":5,"die_y":-11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":118.5},
+{"wafer":"W21","die_x":6,"die_y":-11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":123.5},
+{"wafer":"W21","die_x":7,"die_y":-11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":129},
+{"wafer":"W21","die_x":8,"die_y":-11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":135.1},
+{"wafer":"W21","die_x":-10,"die_y":-10,"zone":"edge","fail_type":"leakage","pass_fail":"FAIL","radius_mm":134.4},
+{"wafer":"W21","die_x":-9,"die_y":-10,"zone":"edge","fail_type":"vth_shift","pass_fail":"FAIL","radius_mm":127.5},
+{"wafer":"W21","die_x":-8,"die_y":-10,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":121},
+{"wafer":"W21","die_x":-7,"die_y":-10,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":115.1},
+{"wafer":"W21","die_x":-6,"die_y":-10,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":109.8},
+{"wafer":"W21","die_x":-5,"die_y":-10,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":105.1},
+{"wafer":"W21","die_x":-4,"die_y":-10,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":101.2},
+{"wafer":"W21","die_x":-3,"die_y":-10,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":98.2},
+{"wafer":"W21","die_x":-2,"die_y":-10,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":96.2},
+{"wafer":"W21","die_x":-1,"die_y":-10,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":95.1},
+{"wafer":"W21","die_x":0,"die_y":-10,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":95.1},
+{"wafer":"W21","die_x":1,"die_y":-10,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":96.2},
+{"wafer":"W21","die_x":2,"die_y":-10,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":98.2},
+{"wafer":"W21","die_x":3,"die_y":-10,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":101.2},
+{"wafer":"W21","die_x":4,"die_y":-10,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":105.1},
+{"wafer":"W21","die_x":5,"die_y":-10,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":109.8},
+{"wafer":"W21","die_x":6,"die_y":-10,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":115.1},
+{"wafer":"W21","die_x":7,"die_y":-10,"zone":"edge","fail_type":"vth_shift","pass_fail":"FAIL","radius_mm":121},
+{"wafer":"W21","die_x":8,"die_y":-10,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":127.5},
+{"wafer":"W21","die_x":9,"die_y":-10,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":134.4},
+{"wafer":"W21","die_x":-11,"die_y":-9,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":135.1},
+{"wafer":"W21","die_x":-10,"die_y":-9,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":127.5},
+{"wafer":"W21","die_x":-9,"die_y":-9,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":120.2},
+{"wafer":"W21","die_x":-8,"die_y":-9,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":113.4},
+{"wafer":"W21","die_x":-7,"die_y":-9,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":107},
+{"wafer":"W21","die_x":-6,"die_y":-9,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":101.2},
+{"wafer":"W21","die_x":-5,"die_y":-9,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":96.2},
+{"wafer":"W21","die_x":-4,"die_y":-9,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":91.9},
+{"wafer":"W21","die_x":-3,"die_y":-9,"zone":"mid","fail_type":"open_short","pass_fail":"FAIL","radius_mm":88.6},
+{"wafer":"W21","die_x":-2,"die_y":-9,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":86.3},
+{"wafer":"W21","die_x":-1,"die_y":-9,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":85.1},
+{"wafer":"W21","die_x":0,"die_y":-9,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":85.1},
+{"wafer":"W21","die_x":1,"die_y":-9,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":86.3},
+{"wafer":"W21","die_x":2,"die_y":-9,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":88.6},
+{"wafer":"W21","die_x":3,"die_y":-9,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":91.9},
+{"wafer":"W21","die_x":4,"die_y":-9,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":96.2},
+{"wafer":"W21","die_x":5,"die_y":-9,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":101.2},
+{"wafer":"W21","die_x":6,"die_y":-9,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":107},
+{"wafer":"W21","die_x":7,"die_y":-9,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":113.4},
+{"wafer":"W21","die_x":8,"die_y":-9,"zone":"edge","fail_type":"vth_shift","pass_fail":"FAIL","radius_mm":120.2},
+{"wafer":"W21","die_x":9,"die_y":-9,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":127.5},
+{"wafer":"W21","die_x":10,"die_y":-9,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":135.1},
+{"wafer":"W21","die_x":-12,"die_y":-8,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":137.3},
+{"wafer":"W21","die_x":-11,"die_y":-8,"zone":"edge","fail_type":"vth_shift","pass_fail":"FAIL","radius_mm":129},
+{"wafer":"W21","die_x":-10,"die_y":-8,"zone":"edge","fail_type":"vth_shift","pass_fail":"FAIL","radius_mm":121},
+{"wafer":"W21","die_x":-9,"die_y":-8,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":113.4},
+{"wafer":"W21","die_x":-8,"die_y":-8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":106.1},
+{"wafer":"W21","die_x":-7,"die_y":-8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":99.2},
+{"wafer":"W21","die_x":-6,"die_y":-8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":93},
+{"wafer":"W21","die_x":-5,"die_y":-8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":87.5},
+{"wafer":"W21","die_x":-4,"die_y":-8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":82.8},
+{"wafer":"W21","die_x":-3,"die_y":-8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":79.1},
+{"wafer":"W21","die_x":-2,"die_y":-8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":76.5},
+{"wafer":"W21","die_x":-1,"die_y":-8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":75.2},
+{"wafer":"W21","die_x":0,"die_y":-8,"zone":"mid","fail_type":"parametric","pass_fail":"FAIL","radius_mm":75.2},
+{"wafer":"W21","die_x":1,"die_y":-8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":76.5},
+{"wafer":"W21","die_x":2,"die_y":-8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":79.1},
+{"wafer":"W21","die_x":3,"die_y":-8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":82.8},
+{"wafer":"W21","die_x":4,"die_y":-8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":87.5},
+{"wafer":"W21","die_x":5,"die_y":-8,"zone":"mid","fail_type":"parametric","pass_fail":"FAIL","radius_mm":93},
+{"wafer":"W21","die_x":6,"die_y":-8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":99.2},
+{"wafer":"W21","die_x":7,"die_y":-8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":106.1},
+{"wafer":"W21","die_x":8,"die_y":-8,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":113.4},
+{"wafer":"W21","die_x":9,"die_y":-8,"zone":"edge","fail_type":"leakage","pass_fail":"FAIL","radius_mm":121},
+{"wafer":"W21","die_x":10,"die_y":-8,"zone":"edge","fail_type":"leakage","pass_fail":"FAIL","radius_mm":129},
+{"wafer":"W21","die_x":11,"die_y":-8,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":137.3},
+{"wafer":"W21","die_x":-12,"die_y":-7,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":132.1},
+{"wafer":"W21","die_x":-11,"die_y":-7,"zone":"edge","fail_type":"vth_shift","pass_fail":"FAIL","radius_mm":123.5},
+{"wafer":"W21","die_x":-10,"die_y":-7,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":115.1},
+{"wafer":"W21","die_x":-9,"die_y":-7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":107},
+{"wafer":"W21","die_x":-8,"die_y":-7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":99.2},
+{"wafer":"W21","die_x":-7,"die_y":-7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":91.9},
+{"wafer":"W21","die_x":-6,"die_y":-7,"zone":"mid","fail_type":"vth_shift","pass_fail":"FAIL","radius_mm":85.1},
+{"wafer":"W21","die_x":-5,"die_y":-7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":79.1},
+{"wafer":"W21","die_x":-4,"die_y":-7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":73.8},
+{"wafer":"W21","die_x":-3,"die_y":-7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":69.6},
+{"wafer":"W21","die_x":-2,"die_y":-7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":66.7},
+{"wafer":"W21","die_x":-1,"die_y":-7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":65.2},
+{"wafer":"W21","die_x":0,"die_y":-7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":65.2},
+{"wafer":"W21","die_x":1,"die_y":-7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":66.7},
+{"wafer":"W21","die_x":2,"die_y":-7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":69.6},
+{"wafer":"W21","die_x":3,"die_y":-7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":73.8},
+{"wafer":"W21","die_x":4,"die_y":-7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":79.1},
+{"wafer":"W21","die_x":5,"die_y":-7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":85.1},
+{"wafer":"W21","die_x":6,"die_y":-7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":91.9},
+{"wafer":"W21","die_x":7,"die_y":-7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":99.2},
+{"wafer":"W21","die_x":8,"die_y":-7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":107},
+{"wafer":"W21","die_x":9,"die_y":-7,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":115.1},
+{"wafer":"W21","die_x":10,"die_y":-7,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":123.5},
+{"wafer":"W21","die_x":11,"die_y":-7,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":132.1},
+{"wafer":"W21","die_x":-13,"die_y":-6,"zone":"edge","fail_type":"leakage","pass_fail":"FAIL","radius_mm":136.6},
+{"wafer":"W21","die_x":-12,"die_y":-6,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":127.5},
+{"wafer":"W21","die_x":-11,"die_y":-6,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":118.5},
+{"wafer":"W21","die_x":-10,"die_y":-6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":109.8},
+{"wafer":"W21","die_x":-9,"die_y":-6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":101.2},
+{"wafer":"W21","die_x":-8,"die_y":-6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":93},
+{"wafer":"W21","die_x":-7,"die_y":-6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":85.1},
+{"wafer":"W21","die_x":-6,"die_y":-6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":77.8},
+{"wafer":"W21","die_x":-5,"die_y":-6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":71.1},
+{"wafer":"W21","die_x":-4,"die_y":-6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":65.2},
+{"wafer":"W21","die_x":-3,"die_y":-6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":60.4},
+{"wafer":"W21","die_x":-2,"die_y":-6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":57},
+{"wafer":"W21","die_x":-1,"die_y":-6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":55.2},
+{"wafer":"W21","die_x":0,"die_y":-6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":55.2},
+{"wafer":"W21","die_x":1,"die_y":-6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":57},
+{"wafer":"W21","die_x":2,"die_y":-6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":60.4},
+{"wafer":"W21","die_x":3,"die_y":-6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":65.2},
+{"wafer":"W21","die_x":4,"die_y":-6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":71.1},
+{"wafer":"W21","die_x":5,"die_y":-6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":77.8},
+{"wafer":"W21","die_x":6,"die_y":-6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":85.1},
+{"wafer":"W21","die_x":7,"die_y":-6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":93},
+{"wafer":"W21","die_x":8,"die_y":-6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":101.2},
+{"wafer":"W21","die_x":9,"die_y":-6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":109.8},
+{"wafer":"W21","die_x":10,"die_y":-6,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":118.5},
+{"wafer":"W21","die_x":11,"die_y":-6,"zone":"edge","fail_type":"leakage","pass_fail":"FAIL","radius_mm":127.5},
+{"wafer":"W21","die_x":12,"die_y":-6,"zone":"edge","fail_type":"leakage","pass_fail":"FAIL","radius_mm":136.6},
+{"wafer":"W21","die_x":-13,"die_y":-5,"zone":"edge","fail_type":"vth_shift","pass_fail":"FAIL","radius_mm":132.9},
+{"wafer":"W21","die_x":-12,"die_y":-5,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":123.5},
+{"wafer":"W21","die_x":-11,"die_y":-5,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":114.2},
+{"wafer":"W21","die_x":-10,"die_y":-5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":105.1},
+{"wafer":"W21","die_x":-9,"die_y":-5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":96.2},
+{"wafer":"W21","die_x":-8,"die_y":-5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":87.5},
+{"wafer":"W21","die_x":-7,"die_y":-5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":79.1},
+{"wafer":"W21","die_x":-6,"die_y":-5,"zone":"mid","fail_type":"open_short","pass_fail":"FAIL","radius_mm":71.1},
+{"wafer":"W21","die_x":-5,"die_y":-5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":63.6},
+{"wafer":"W21","die_x":-4,"die_y":-5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":57},
+{"wafer":"W21","die_x":-3,"die_y":-5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":51.5},
+{"wafer":"W21","die_x":-2,"die_y":-5,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":47.4},
+{"wafer":"W21","die_x":-1,"die_y":-5,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":45.3},
+{"wafer":"W21","die_x":0,"die_y":-5,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":45.3},
+{"wafer":"W21","die_x":1,"die_y":-5,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":47.4},
+{"wafer":"W21","die_x":2,"die_y":-5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":51.5},
+{"wafer":"W21","die_x":3,"die_y":-5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":57},
+{"wafer":"W21","die_x":4,"die_y":-5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":63.6},
+{"wafer":"W21","die_x":5,"die_y":-5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":71.1},
+{"wafer":"W21","die_x":6,"die_y":-5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":79.1},
+{"wafer":"W21","die_x":7,"die_y":-5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":87.5},
+{"wafer":"W21","die_x":8,"die_y":-5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":96.2},
+{"wafer":"W21","die_x":9,"die_y":-5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":105.1},
+{"wafer":"W21","die_x":10,"die_y":-5,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":114.2},
+{"wafer":"W21","die_x":11,"die_y":-5,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":123.5},
+{"wafer":"W21","die_x":12,"die_y":-5,"zone":"edge","fail_type":"vth_shift","pass_fail":"FAIL","radius_mm":132.9},
+{"wafer":"W21","die_x":-14,"die_y":-4,"zone":"edge","fail_type":"leakage","pass_fail":"FAIL","radius_mm":139.5},
+{"wafer":"W21","die_x":-13,"die_y":-4,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":129.8},
+{"wafer":"W21","die_x":-12,"die_y":-4,"zone":"edge","fail_type":"vth_shift","pass_fail":"FAIL","radius_mm":120.2},
+{"wafer":"W21","die_x":-11,"die_y":-4,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":110.7},
+{"wafer":"W21","die_x":-10,"die_y":-4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":101.2},
+{"wafer":"W21","die_x":-9,"die_y":-4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":91.9},
+{"wafer":"W21","die_x":-8,"die_y":-4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":82.8},
+{"wafer":"W21","die_x":-7,"die_y":-4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":73.8},
+{"wafer":"W21","die_x":-6,"die_y":-4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":65.2},
+{"wafer":"W21","die_x":-5,"die_y":-4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":57},
+{"wafer":"W21","die_x":-4,"die_y":-4,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":49.5},
+{"wafer":"W21","die_x":-3,"die_y":-4,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":43},
+{"wafer":"W21","die_x":-2,"die_y":-4,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":38.1},
+{"wafer":"W21","die_x":-1,"die_y":-4,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":35.4},
+{"wafer":"W21","die_x":0,"die_y":-4,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":35.4},
+{"wafer":"W21","die_x":1,"die_y":-4,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":38.1},
+{"wafer":"W21","die_x":2,"die_y":-4,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":43},
+{"wafer":"W21","die_x":3,"die_y":-4,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":49.5},
+{"wafer":"W21","die_x":4,"die_y":-4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":57},
+{"wafer":"W21","die_x":5,"die_y":-4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":65.2},
+{"wafer":"W21","die_x":6,"die_y":-4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":73.8},
+{"wafer":"W21","die_x":7,"die_y":-4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":82.8},
+{"wafer":"W21","die_x":8,"die_y":-4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":91.9},
+{"wafer":"W21","die_x":9,"die_y":-4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":101.2},
+{"wafer":"W21","die_x":10,"die_y":-4,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":110.7},
+{"wafer":"W21","die_x":11,"die_y":-4,"zone":"edge","fail_type":"leakage","pass_fail":"FAIL","radius_mm":120.2},
+{"wafer":"W21","die_x":12,"die_y":-4,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":129.8},
+{"wafer":"W21","die_x":13,"die_y":-4,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":139.5},
+{"wafer":"W21","die_x":-14,"die_y":-3,"zone":"edge","fail_type":"open_short","pass_fail":"FAIL","radius_mm":137.3},
+{"wafer":"W21","die_x":-13,"die_y":-3,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":127.5},
+{"wafer":"W21","die_x":-12,"die_y":-3,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":117.7},
+{"wafer":"W21","die_x":-11,"die_y":-3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":107.9},
+{"wafer":"W21","die_x":-10,"die_y":-3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":98.2},
+{"wafer":"W21","die_x":-9,"die_y":-3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":88.6},
+{"wafer":"W21","die_x":-8,"die_y":-3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":79.1},
+{"wafer":"W21","die_x":-7,"die_y":-3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":69.6},
+{"wafer":"W21","die_x":-6,"die_y":-3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":60.4},
+{"wafer":"W21","die_x":-5,"die_y":-3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":51.5},
+{"wafer":"W21","die_x":-4,"die_y":-3,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":43},
+{"wafer":"W21","die_x":-3,"die_y":-3,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":35.4},
+{"wafer":"W21","die_x":-2,"die_y":-3,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":29.2},
+{"wafer":"W21","die_x":-1,"die_y":-3,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":25.5},
+{"wafer":"W21","die_x":0,"die_y":-3,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":25.5},
+{"wafer":"W21","die_x":1,"die_y":-3,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":29.2},
+{"wafer":"W21","die_x":2,"die_y":-3,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":35.4},
+{"wafer":"W21","die_x":3,"die_y":-3,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":43},
+{"wafer":"W21","die_x":4,"die_y":-3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":51.5},
+{"wafer":"W21","die_x":5,"die_y":-3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":60.4},
+{"wafer":"W21","die_x":6,"die_y":-3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":69.6},
+{"wafer":"W21","die_x":7,"die_y":-3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":79.1},
+{"wafer":"W21","die_x":8,"die_y":-3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":88.6},
+{"wafer":"W21","die_x":9,"die_y":-3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":98.2},
+{"wafer":"W21","die_x":10,"die_y":-3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":107.9},
+{"wafer":"W21","die_x":11,"die_y":-3,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":117.7},
+{"wafer":"W21","die_x":12,"die_y":-3,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":127.5},
+{"wafer":"W21","die_x":13,"die_y":-3,"zone":"edge","fail_type":"leakage","pass_fail":"FAIL","radius_mm":137.3},
+{"wafer":"W21","die_x":-14,"die_y":-2,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":135.8},
+{"wafer":"W21","die_x":-13,"die_y":-2,"zone":"edge","fail_type":"leakage","pass_fail":"FAIL","radius_mm":125.9},
+{"wafer":"W21","die_x":-12,"die_y":-2,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":116},
+{"wafer":"W21","die_x":-11,"die_y":-2,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":106.1},
+{"wafer":"W21","die_x":-10,"die_y":-2,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":96.2},
+{"wafer":"W21","die_x":-9,"die_y":-2,"zone":"mid","fail_type":"particle","pass_fail":"FAIL","radius_mm":86.3},
+{"wafer":"W21","die_x":-8,"die_y":-2,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":76.5},
+{"wafer":"W21","die_x":-7,"die_y":-2,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":66.7},
+{"wafer":"W21","die_x":-6,"die_y":-2,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":57},
+{"wafer":"W21","die_x":-5,"die_y":-2,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":47.4},
+{"wafer":"W21","die_x":-4,"die_y":-2,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":38.1},
+{"wafer":"W21","die_x":-3,"die_y":-2,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":29.2},
+{"wafer":"W21","die_x":-2,"die_y":-2,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":21.2},
+{"wafer":"W21","die_x":-1,"die_y":-2,"zone":"center","fail_type":"particle","pass_fail":"FAIL","radius_mm":15.8},
+{"wafer":"W21","die_x":0,"die_y":-2,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":15.8},
+{"wafer":"W21","die_x":1,"die_y":-2,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":21.2},
+{"wafer":"W21","die_x":2,"die_y":-2,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":29.2},
+{"wafer":"W21","die_x":3,"die_y":-2,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":38.1},
+{"wafer":"W21","die_x":4,"die_y":-2,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":47.4},
+{"wafer":"W21","die_x":5,"die_y":-2,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":57},
+{"wafer":"W21","die_x":6,"die_y":-2,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":66.7},
+{"wafer":"W21","die_x":7,"die_y":-2,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":76.5},
+{"wafer":"W21","die_x":8,"die_y":-2,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":86.3},
+{"wafer":"W21","die_x":9,"die_y":-2,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":96.2},
+{"wafer":"W21","die_x":10,"die_y":-2,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":106.1},
+{"wafer":"W21","die_x":11,"die_y":-2,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":116},
+{"wafer":"W21","die_x":12,"die_y":-2,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":125.9},
+{"wafer":"W21","die_x":13,"die_y":-2,"zone":"edge","fail_type":"vth_shift","pass_fail":"FAIL","radius_mm":135.8},
+{"wafer":"W21","die_x":-14,"die_y":-1,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":135.1},
+{"wafer":"W21","die_x":-13,"die_y":-1,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":125.1},
+{"wafer":"W21","die_x":-12,"die_y":-1,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":115.1},
+{"wafer":"W21","die_x":-11,"die_y":-1,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":105.1},
+{"wafer":"W21","die_x":-10,"die_y":-1,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":95.1},
+{"wafer":"W21","die_x":-9,"die_y":-1,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":85.1},
+{"wafer":"W21","die_x":-8,"die_y":-1,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":75.2},
+{"wafer":"W21","die_x":-7,"die_y":-1,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":65.2},
+{"wafer":"W21","die_x":-6,"die_y":-1,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":55.2},
+{"wafer":"W21","die_x":-5,"die_y":-1,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":45.3},
+{"wafer":"W21","die_x":-4,"die_y":-1,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":35.4},
+{"wafer":"W21","die_x":-3,"die_y":-1,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":25.5},
+{"wafer":"W21","die_x":-2,"die_y":-1,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":15.8},
+{"wafer":"W21","die_x":-1,"die_y":-1,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":7.1},
+{"wafer":"W21","die_x":0,"die_y":-1,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":7.1},
+{"wafer":"W21","die_x":1,"die_y":-1,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":15.8},
+{"wafer":"W21","die_x":2,"die_y":-1,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":25.5},
+{"wafer":"W21","die_x":3,"die_y":-1,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":35.4},
+{"wafer":"W21","die_x":4,"die_y":-1,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":45.3},
+{"wafer":"W21","die_x":5,"die_y":-1,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":55.2},
+{"wafer":"W21","die_x":6,"die_y":-1,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":65.2},
+{"wafer":"W21","die_x":7,"die_y":-1,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":75.2},
+{"wafer":"W21","die_x":8,"die_y":-1,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":85.1},
+{"wafer":"W21","die_x":9,"die_y":-1,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":95.1},
+{"wafer":"W21","die_x":10,"die_y":-1,"zone":"mid","fail_type":"particle","pass_fail":"FAIL","radius_mm":105.1},
+{"wafer":"W21","die_x":11,"die_y":-1,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":115.1},
+{"wafer":"W21","die_x":12,"die_y":-1,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":125.1},
+{"wafer":"W21","die_x":13,"die_y":-1,"zone":"edge","fail_type":"vth_shift","pass_fail":"FAIL","radius_mm":135.1},
+{"wafer":"W21","die_x":-14,"die_y":0,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":135.1},
+{"wafer":"W21","die_x":-13,"die_y":0,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":125.1},
+{"wafer":"W21","die_x":-12,"die_y":0,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":115.1},
+{"wafer":"W21","die_x":-11,"die_y":0,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":105.1},
+{"wafer":"W21","die_x":-10,"die_y":0,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":95.1},
+{"wafer":"W21","die_x":-9,"die_y":0,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":85.1},
+{"wafer":"W21","die_x":-8,"die_y":0,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":75.2},
+{"wafer":"W21","die_x":-7,"die_y":0,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":65.2},
+{"wafer":"W21","die_x":-6,"die_y":0,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":55.2},
+{"wafer":"W21","die_x":-5,"die_y":0,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":45.3},
+{"wafer":"W21","die_x":-4,"die_y":0,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":35.4},
+{"wafer":"W21","die_x":-3,"die_y":0,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":25.5},
+{"wafer":"W21","die_x":-2,"die_y":0,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":15.8},
+{"wafer":"W21","die_x":-1,"die_y":0,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":7.1},
+{"wafer":"W21","die_x":0,"die_y":0,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":7.1},
+{"wafer":"W21","die_x":1,"die_y":0,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":15.8},
+{"wafer":"W21","die_x":2,"die_y":0,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":25.5},
+{"wafer":"W21","die_x":3,"die_y":0,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":35.4},
+{"wafer":"W21","die_x":4,"die_y":0,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":45.3},
+{"wafer":"W21","die_x":5,"die_y":0,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":55.2},
+{"wafer":"W21","die_x":6,"die_y":0,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":65.2},
+{"wafer":"W21","die_x":7,"die_y":0,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":75.2},
+{"wafer":"W21","die_x":8,"die_y":0,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":85.1},
+{"wafer":"W21","die_x":9,"die_y":0,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":95.1},
+{"wafer":"W21","die_x":10,"die_y":0,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":105.1},
+{"wafer":"W21","die_x":11,"die_y":0,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":115.1},
+{"wafer":"W21","die_x":12,"die_y":0,"zone":"edge","fail_type":"leakage","pass_fail":"FAIL","radius_mm":125.1},
+{"wafer":"W21","die_x":13,"die_y":0,"zone":"edge","fail_type":"open_short","pass_fail":"FAIL","radius_mm":135.1},
+{"wafer":"W21","die_x":-14,"die_y":1,"zone":"edge","fail_type":"leakage","pass_fail":"FAIL","radius_mm":135.8},
+{"wafer":"W21","die_x":-13,"die_y":1,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":125.9},
+{"wafer":"W21","die_x":-12,"die_y":1,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":116},
+{"wafer":"W21","die_x":-11,"die_y":1,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":106.1},
+{"wafer":"W21","die_x":-10,"die_y":1,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":96.2},
+{"wafer":"W21","die_x":-9,"die_y":1,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":86.3},
+{"wafer":"W21","die_x":-8,"die_y":1,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":76.5},
+{"wafer":"W21","die_x":-7,"die_y":1,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":66.7},
+{"wafer":"W21","die_x":-6,"die_y":1,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":57},
+{"wafer":"W21","die_x":-5,"die_y":1,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":47.4},
+{"wafer":"W21","die_x":-4,"die_y":1,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":38.1},
+{"wafer":"W21","die_x":-3,"die_y":1,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":29.2},
+{"wafer":"W21","die_x":-2,"die_y":1,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":21.2},
+{"wafer":"W21","die_x":-1,"die_y":1,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":15.8},
+{"wafer":"W21","die_x":0,"die_y":1,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":15.8},
+{"wafer":"W21","die_x":1,"die_y":1,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":21.2},
+{"wafer":"W21","die_x":2,"die_y":1,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":29.2},
+{"wafer":"W21","die_x":3,"die_y":1,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":38.1},
+{"wafer":"W21","die_x":4,"die_y":1,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":47.4},
+{"wafer":"W21","die_x":5,"die_y":1,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":57},
+{"wafer":"W21","die_x":6,"die_y":1,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":66.7},
+{"wafer":"W21","die_x":7,"die_y":1,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":76.5},
+{"wafer":"W21","die_x":8,"die_y":1,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":86.3},
+{"wafer":"W21","die_x":9,"die_y":1,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":96.2},
+{"wafer":"W21","die_x":10,"die_y":1,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":106.1},
+{"wafer":"W21","die_x":11,"die_y":1,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":116},
+{"wafer":"W21","die_x":12,"die_y":1,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":125.9},
+{"wafer":"W21","die_x":13,"die_y":1,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":135.8},
+{"wafer":"W21","die_x":-14,"die_y":2,"zone":"edge","fail_type":"leakage","pass_fail":"FAIL","radius_mm":137.3},
+{"wafer":"W21","die_x":-13,"die_y":2,"zone":"edge","fail_type":"leakage","pass_fail":"FAIL","radius_mm":127.5},
+{"wafer":"W21","die_x":-12,"die_y":2,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":117.7},
+{"wafer":"W21","die_x":-11,"die_y":2,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":107.9},
+{"wafer":"W21","die_x":-10,"die_y":2,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":98.2},
+{"wafer":"W21","die_x":-9,"die_y":2,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":88.6},
+{"wafer":"W21","die_x":-8,"die_y":2,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":79.1},
+{"wafer":"W21","die_x":-7,"die_y":2,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":69.6},
+{"wafer":"W21","die_x":-6,"die_y":2,"zone":"mid","fail_type":"parametric","pass_fail":"FAIL","radius_mm":60.4},
+{"wafer":"W21","die_x":-5,"die_y":2,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":51.5},
+{"wafer":"W21","die_x":-4,"die_y":2,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":43},
+{"wafer":"W21","die_x":-3,"die_y":2,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":35.4},
+{"wafer":"W21","die_x":-2,"die_y":2,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":29.2},
+{"wafer":"W21","die_x":-1,"die_y":2,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":25.5},
+{"wafer":"W21","die_x":0,"die_y":2,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":25.5},
+{"wafer":"W21","die_x":1,"die_y":2,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":29.2},
+{"wafer":"W21","die_x":2,"die_y":2,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":35.4},
+{"wafer":"W21","die_x":3,"die_y":2,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":43},
+{"wafer":"W21","die_x":4,"die_y":2,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":51.5},
+{"wafer":"W21","die_x":5,"die_y":2,"zone":"mid","fail_type":"open_short","pass_fail":"FAIL","radius_mm":60.4},
+{"wafer":"W21","die_x":6,"die_y":2,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":69.6},
+{"wafer":"W21","die_x":7,"die_y":2,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":79.1},
+{"wafer":"W21","die_x":8,"die_y":2,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":88.6},
+{"wafer":"W21","die_x":9,"die_y":2,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":98.2},
+{"wafer":"W21","die_x":10,"die_y":2,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":107.9},
+{"wafer":"W21","die_x":11,"die_y":2,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":117.7},
+{"wafer":"W21","die_x":12,"die_y":2,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":127.5},
+{"wafer":"W21","die_x":13,"die_y":2,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":137.3},
+{"wafer":"W21","die_x":-14,"die_y":3,"zone":"edge","fail_type":"vth_shift","pass_fail":"FAIL","radius_mm":139.5},
+{"wafer":"W21","die_x":-13,"die_y":3,"zone":"edge","fail_type":"leakage","pass_fail":"FAIL","radius_mm":129.8},
+{"wafer":"W21","die_x":-12,"die_y":3,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":120.2},
+{"wafer":"W21","die_x":-11,"die_y":3,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":110.7},
+{"wafer":"W21","die_x":-10,"die_y":3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":101.2},
+{"wafer":"W21","die_x":-9,"die_y":3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":91.9},
+{"wafer":"W21","die_x":-8,"die_y":3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":82.8},
+{"wafer":"W21","die_x":-7,"die_y":3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":73.8},
+{"wafer":"W21","die_x":-6,"die_y":3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":65.2},
+{"wafer":"W21","die_x":-5,"die_y":3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":57},
+{"wafer":"W21","die_x":-4,"die_y":3,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":49.5},
+{"wafer":"W21","die_x":-3,"die_y":3,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":43},
+{"wafer":"W21","die_x":-2,"die_y":3,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":38.1},
+{"wafer":"W21","die_x":-1,"die_y":3,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":35.4},
+{"wafer":"W21","die_x":0,"die_y":3,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":35.4},
+{"wafer":"W21","die_x":1,"die_y":3,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":38.1},
+{"wafer":"W21","die_x":2,"die_y":3,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":43},
+{"wafer":"W21","die_x":3,"die_y":3,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":49.5},
+{"wafer":"W21","die_x":4,"die_y":3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":57},
+{"wafer":"W21","die_x":5,"die_y":3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":65.2},
+{"wafer":"W21","die_x":6,"die_y":3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":73.8},
+{"wafer":"W21","die_x":7,"die_y":3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":82.8},
+{"wafer":"W21","die_x":8,"die_y":3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":91.9},
+{"wafer":"W21","die_x":9,"die_y":3,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":101.2},
+{"wafer":"W21","die_x":10,"die_y":3,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":110.7},
+{"wafer":"W21","die_x":11,"die_y":3,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":120.2},
+{"wafer":"W21","die_x":12,"die_y":3,"zone":"edge","fail_type":"leakage","pass_fail":"FAIL","radius_mm":129.8},
+{"wafer":"W21","die_x":13,"die_y":3,"zone":"edge","fail_type":"parametric","pass_fail":"FAIL","radius_mm":139.5},
+{"wafer":"W21","die_x":-13,"die_y":4,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":132.9},
+{"wafer":"W21","die_x":-12,"die_y":4,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":123.5},
+{"wafer":"W21","die_x":-11,"die_y":4,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":114.2},
+{"wafer":"W21","die_x":-10,"die_y":4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":105.1},
+{"wafer":"W21","die_x":-9,"die_y":4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":96.2},
+{"wafer":"W21","die_x":-8,"die_y":4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":87.5},
+{"wafer":"W21","die_x":-7,"die_y":4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":79.1},
+{"wafer":"W21","die_x":-6,"die_y":4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":71.1},
+{"wafer":"W21","die_x":-5,"die_y":4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":63.6},
+{"wafer":"W21","die_x":-4,"die_y":4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":57},
+{"wafer":"W21","die_x":-3,"die_y":4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":51.5},
+{"wafer":"W21","die_x":-2,"die_y":4,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":47.4},
+{"wafer":"W21","die_x":-1,"die_y":4,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":45.3},
+{"wafer":"W21","die_x":0,"die_y":4,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":45.3},
+{"wafer":"W21","die_x":1,"die_y":4,"zone":"center","fail_type":"none","pass_fail":"PASS","radius_mm":47.4},
+{"wafer":"W21","die_x":2,"die_y":4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":51.5},
+{"wafer":"W21","die_x":3,"die_y":4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":57},
+{"wafer":"W21","die_x":4,"die_y":4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":63.6},
+{"wafer":"W21","die_x":5,"die_y":4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":71.1},
+{"wafer":"W21","die_x":6,"die_y":4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":79.1},
+{"wafer":"W21","die_x":7,"die_y":4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":87.5},
+{"wafer":"W21","die_x":8,"die_y":4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":96.2},
+{"wafer":"W21","die_x":9,"die_y":4,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":105.1},
+{"wafer":"W21","die_x":10,"die_y":4,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":114.2},
+{"wafer":"W21","die_x":11,"die_y":4,"zone":"edge","fail_type":"leakage","pass_fail":"FAIL","radius_mm":123.5},
+{"wafer":"W21","die_x":12,"die_y":4,"zone":"edge","fail_type":"leakage","pass_fail":"FAIL","radius_mm":132.9},
+{"wafer":"W21","die_x":-13,"die_y":5,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":136.6},
+{"wafer":"W21","die_x":-12,"die_y":5,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":127.5},
+{"wafer":"W21","die_x":-11,"die_y":5,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":118.5},
+{"wafer":"W21","die_x":-10,"die_y":5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":109.8},
+{"wafer":"W21","die_x":-9,"die_y":5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":101.2},
+{"wafer":"W21","die_x":-8,"die_y":5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":93},
+{"wafer":"W21","die_x":-7,"die_y":5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":85.1},
+{"wafer":"W21","die_x":-6,"die_y":5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":77.8},
+{"wafer":"W21","die_x":-5,"die_y":5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":71.1},
+{"wafer":"W21","die_x":-4,"die_y":5,"zone":"mid","fail_type":"parametric","pass_fail":"FAIL","radius_mm":65.2},
+{"wafer":"W21","die_x":-3,"die_y":5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":60.4},
+{"wafer":"W21","die_x":-2,"die_y":5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":57},
+{"wafer":"W21","die_x":-1,"die_y":5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":55.2},
+{"wafer":"W21","die_x":0,"die_y":5,"zone":"mid","fail_type":"open_short","pass_fail":"FAIL","radius_mm":55.2},
+{"wafer":"W21","die_x":1,"die_y":5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":57},
+{"wafer":"W21","die_x":2,"die_y":5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":60.4},
+{"wafer":"W21","die_x":3,"die_y":5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":65.2},
+{"wafer":"W21","die_x":4,"die_y":5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":71.1},
+{"wafer":"W21","die_x":5,"die_y":5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":77.8},
+{"wafer":"W21","die_x":6,"die_y":5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":85.1},
+{"wafer":"W21","die_x":7,"die_y":5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":93},
+{"wafer":"W21","die_x":8,"die_y":5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":101.2},
+{"wafer":"W21","die_x":9,"die_y":5,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":109.8},
+{"wafer":"W21","die_x":10,"die_y":5,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":118.5},
+{"wafer":"W21","die_x":11,"die_y":5,"zone":"edge","fail_type":"leakage","pass_fail":"FAIL","radius_mm":127.5},
+{"wafer":"W21","die_x":12,"die_y":5,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":136.6},
+{"wafer":"W21","die_x":-12,"die_y":6,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":132.1},
+{"wafer":"W21","die_x":-11,"die_y":6,"zone":"edge","fail_type":"vth_shift","pass_fail":"FAIL","radius_mm":123.5},
+{"wafer":"W21","die_x":-10,"die_y":6,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":115.1},
+{"wafer":"W21","die_x":-9,"die_y":6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":107},
+{"wafer":"W21","die_x":-8,"die_y":6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":99.2},
+{"wafer":"W21","die_x":-7,"die_y":6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":91.9},
+{"wafer":"W21","die_x":-6,"die_y":6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":85.1},
+{"wafer":"W21","die_x":-5,"die_y":6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":79.1},
+{"wafer":"W21","die_x":-4,"die_y":6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":73.8},
+{"wafer":"W21","die_x":-3,"die_y":6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":69.6},
+{"wafer":"W21","die_x":-2,"die_y":6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":66.7},
+{"wafer":"W21","die_x":-1,"die_y":6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":65.2},
+{"wafer":"W21","die_x":0,"die_y":6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":65.2},
+{"wafer":"W21","die_x":1,"die_y":6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":66.7},
+{"wafer":"W21","die_x":2,"die_y":6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":69.6},
+{"wafer":"W21","die_x":3,"die_y":6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":73.8},
+{"wafer":"W21","die_x":4,"die_y":6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":79.1},
+{"wafer":"W21","die_x":5,"die_y":6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":85.1},
+{"wafer":"W21","die_x":6,"die_y":6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":91.9},
+{"wafer":"W21","die_x":7,"die_y":6,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":99.2},
+{"wafer":"W21","die_x":8,"die_y":6,"zone":"mid","fail_type":"open_short","pass_fail":"FAIL","radius_mm":107},
+{"wafer":"W21","die_x":9,"die_y":6,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":115.1},
+{"wafer":"W21","die_x":10,"die_y":6,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":123.5},
+{"wafer":"W21","die_x":11,"die_y":6,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":132.1},
+{"wafer":"W21","die_x":-12,"die_y":7,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":137.3},
+{"wafer":"W21","die_x":-11,"die_y":7,"zone":"edge","fail_type":"vth_shift","pass_fail":"FAIL","radius_mm":129},
+{"wafer":"W21","die_x":-10,"die_y":7,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":121},
+{"wafer":"W21","die_x":-9,"die_y":7,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":113.4},
+{"wafer":"W21","die_x":-8,"die_y":7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":106.1},
+{"wafer":"W21","die_x":-7,"die_y":7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":99.2},
+{"wafer":"W21","die_x":-6,"die_y":7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":93},
+{"wafer":"W21","die_x":-5,"die_y":7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":87.5},
+{"wafer":"W21","die_x":-4,"die_y":7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":82.8},
+{"wafer":"W21","die_x":-3,"die_y":7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":79.1},
+{"wafer":"W21","die_x":-2,"die_y":7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":76.5},
+{"wafer":"W21","die_x":-1,"die_y":7,"zone":"mid","fail_type":"particle","pass_fail":"FAIL","radius_mm":75.2},
+{"wafer":"W21","die_x":0,"die_y":7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":75.2},
+{"wafer":"W21","die_x":1,"die_y":7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":76.5},
+{"wafer":"W21","die_x":2,"die_y":7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":79.1},
+{"wafer":"W21","die_x":3,"die_y":7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":82.8},
+{"wafer":"W21","die_x":4,"die_y":7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":87.5},
+{"wafer":"W21","die_x":5,"die_y":7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":93},
+{"wafer":"W21","die_x":6,"die_y":7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":99.2},
+{"wafer":"W21","die_x":7,"die_y":7,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":106.1},
+{"wafer":"W21","die_x":8,"die_y":7,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":113.4},
+{"wafer":"W21","die_x":9,"die_y":7,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":121},
+{"wafer":"W21","die_x":10,"die_y":7,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":129},
+{"wafer":"W21","die_x":11,"die_y":7,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":137.3},
+{"wafer":"W21","die_x":-11,"die_y":8,"zone":"edge","fail_type":"leakage","pass_fail":"FAIL","radius_mm":135.1},
+{"wafer":"W21","die_x":-10,"die_y":8,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":127.5},
+{"wafer":"W21","die_x":-9,"die_y":8,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":120.2},
+{"wafer":"W21","die_x":-8,"die_y":8,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":113.4},
+{"wafer":"W21","die_x":-7,"die_y":8,"zone":"mid","fail_type":"open_short","pass_fail":"FAIL","radius_mm":107},
+{"wafer":"W21","die_x":-6,"die_y":8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":101.2},
+{"wafer":"W21","die_x":-5,"die_y":8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":96.2},
+{"wafer":"W21","die_x":-4,"die_y":8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":91.9},
+{"wafer":"W21","die_x":-3,"die_y":8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":88.6},
+{"wafer":"W21","die_x":-2,"die_y":8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":86.3},
+{"wafer":"W21","die_x":-1,"die_y":8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":85.1},
+{"wafer":"W21","die_x":0,"die_y":8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":85.1},
+{"wafer":"W21","die_x":1,"die_y":8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":86.3},
+{"wafer":"W21","die_x":2,"die_y":8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":88.6},
+{"wafer":"W21","die_x":3,"die_y":8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":91.9},
+{"wafer":"W21","die_x":4,"die_y":8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":96.2},
+{"wafer":"W21","die_x":5,"die_y":8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":101.2},
+{"wafer":"W21","die_x":6,"die_y":8,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":107},
+{"wafer":"W21","die_x":7,"die_y":8,"zone":"edge","fail_type":"parametric","pass_fail":"FAIL","radius_mm":113.4},
+{"wafer":"W21","die_x":8,"die_y":8,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":120.2},
+{"wafer":"W21","die_x":9,"die_y":8,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":127.5},
+{"wafer":"W21","die_x":10,"die_y":8,"zone":"edge","fail_type":"leakage","pass_fail":"FAIL","radius_mm":135.1},
+{"wafer":"W21","die_x":-10,"die_y":9,"zone":"edge","fail_type":"leakage","pass_fail":"FAIL","radius_mm":134.4},
+{"wafer":"W21","die_x":-9,"die_y":9,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":127.5},
+{"wafer":"W21","die_x":-8,"die_y":9,"zone":"edge","fail_type":"vth_shift","pass_fail":"FAIL","radius_mm":121},
+{"wafer":"W21","die_x":-7,"die_y":9,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":115.1},
+{"wafer":"W21","die_x":-6,"die_y":9,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":109.8},
+{"wafer":"W21","die_x":-5,"die_y":9,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":105.1},
+{"wafer":"W21","die_x":-4,"die_y":9,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":101.2},
+{"wafer":"W21","die_x":-3,"die_y":9,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":98.2},
+{"wafer":"W21","die_x":-2,"die_y":9,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":96.2},
+{"wafer":"W21","die_x":-1,"die_y":9,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":95.1},
+{"wafer":"W21","die_x":0,"die_y":9,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":95.1},
+{"wafer":"W21","die_x":1,"die_y":9,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":96.2},
+{"wafer":"W21","die_x":2,"die_y":9,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":98.2},
+{"wafer":"W21","die_x":3,"die_y":9,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":101.2},
+{"wafer":"W21","die_x":4,"die_y":9,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":105.1},
+{"wafer":"W21","die_x":5,"die_y":9,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":109.8},
+{"wafer":"W21","die_x":6,"die_y":9,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":115.1},
+{"wafer":"W21","die_x":7,"die_y":9,"zone":"edge","fail_type":"leakage","pass_fail":"FAIL","radius_mm":121},
+{"wafer":"W21","die_x":8,"die_y":9,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":127.5},
+{"wafer":"W21","die_x":9,"die_y":9,"zone":"edge","fail_type":"vth_shift","pass_fail":"FAIL","radius_mm":134.4},
+{"wafer":"W21","die_x":-9,"die_y":10,"zone":"edge","fail_type":"vth_shift","pass_fail":"FAIL","radius_mm":135.1},
+{"wafer":"W21","die_x":-8,"die_y":10,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":129},
+{"wafer":"W21","die_x":-7,"die_y":10,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":123.5},
+{"wafer":"W21","die_x":-6,"die_y":10,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":118.5},
+{"wafer":"W21","die_x":-5,"die_y":10,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":114.2},
+{"wafer":"W21","die_x":-4,"die_y":10,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":110.7},
+{"wafer":"W21","die_x":-3,"die_y":10,"zone":"mid","fail_type":"particle","pass_fail":"FAIL","radius_mm":107.9},
+{"wafer":"W21","die_x":-2,"die_y":10,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":106.1},
+{"wafer":"W21","die_x":-1,"die_y":10,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":105.1},
+{"wafer":"W21","die_x":0,"die_y":10,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":105.1},
+{"wafer":"W21","die_x":1,"die_y":10,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":106.1},
+{"wafer":"W21","die_x":2,"die_y":10,"zone":"mid","fail_type":"none","pass_fail":"PASS","radius_mm":107.9},
+{"wafer":"W21","die_x":3,"die_y":10,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":110.7},
+{"wafer":"W21","die_x":4,"die_y":10,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":114.2},
+{"wafer":"W21","die_x":5,"die_y":10,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":118.5},
+{"wafer":"W21","die_x":6,"die_y":10,"zone":"edge","fail_type":"vth_shift","pass_fail":"FAIL","radius_mm":123.5},
+{"wafer":"W21","die_x":7,"die_y":10,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":129},
+{"wafer":"W21","die_x":8,"die_y":10,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":135.1},
+{"wafer":"W21","die_x":-8,"die_y":11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":137.3},
+{"wafer":"W21","die_x":-7,"die_y":11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":132.1},
+{"wafer":"W21","die_x":-6,"die_y":11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":127.5},
+{"wafer":"W21","die_x":-5,"die_y":11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":123.5},
+{"wafer":"W21","die_x":-4,"die_y":11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":120.2},
+{"wafer":"W21","die_x":-3,"die_y":11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":117.7},
+{"wafer":"W21","die_x":-2,"die_y":11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":116},
+{"wafer":"W21","die_x":-1,"die_y":11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":115.1},
+{"wafer":"W21","die_x":0,"die_y":11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":115.1},
+{"wafer":"W21","die_x":1,"die_y":11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":116},
+{"wafer":"W21","die_x":2,"die_y":11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":117.7},
+{"wafer":"W21","die_x":3,"die_y":11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":120.2},
+{"wafer":"W21","die_x":4,"die_y":11,"zone":"edge","fail_type":"vth_shift","pass_fail":"FAIL","radius_mm":123.5},
+{"wafer":"W21","die_x":5,"die_y":11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":127.5},
+{"wafer":"W21","die_x":6,"die_y":11,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":132.1},
+{"wafer":"W21","die_x":7,"die_y":11,"zone":"edge","fail_type":"leakage","pass_fail":"FAIL","radius_mm":137.3},
+{"wafer":"W21","die_x":-6,"die_y":12,"zone":"edge","fail_type":"vth_shift","pass_fail":"FAIL","radius_mm":136.6},
+{"wafer":"W21","die_x":-5,"die_y":12,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":132.9},
+{"wafer":"W21","die_x":-4,"die_y":12,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":129.8},
+{"wafer":"W21","die_x":-3,"die_y":12,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":127.5},
+{"wafer":"W21","die_x":-2,"die_y":12,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":125.9},
+{"wafer":"W21","die_x":-1,"die_y":12,"zone":"edge","fail_type":"particle","pass_fail":"FAIL","radius_mm":125.1},
+{"wafer":"W21","die_x":0,"die_y":12,"zone":"edge","fail_type":"leakage","pass_fail":"FAIL","radius_mm":125.1},
+{"wafer":"W21","die_x":1,"die_y":12,"zone":"edge","fail_type":"vth_shift","pass_fail":"FAIL","radius_mm":125.9},
+{"wafer":"W21","die_x":2,"die_y":12,"zone":"edge","fail_type":"leakage","pass_fail":"FAIL","radius_mm":127.5},
+{"wafer":"W21","die_x":3,"die_y":12,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":129.8},
+{"wafer":"W21","die_x":4,"die_y":12,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":132.9},
+{"wafer":"W21","die_x":5,"die_y":12,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":136.6},
+{"wafer":"W21","die_x":-4,"die_y":13,"zone":"edge","fail_type":"leakage","pass_fail":"FAIL","radius_mm":139.5},
+{"wafer":"W21","die_x":-3,"die_y":13,"zone":"edge","fail_type":"leakage","pass_fail":"FAIL","radius_mm":137.3},
+{"wafer":"W21","die_x":-2,"die_y":13,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":135.8},
+{"wafer":"W21","die_x":-1,"die_y":13,"zone":"edge","fail_type":"vth_shift","pass_fail":"FAIL","radius_mm":135.1},
+{"wafer":"W21","die_x":0,"die_y":13,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":135.1},
+{"wafer":"W21","die_x":1,"die_y":13,"zone":"edge","fail_type":"leakage","pass_fail":"FAIL","radius_mm":135.8},
+{"wafer":"W21","die_x":2,"die_y":13,"zone":"edge","fail_type":"none","pass_fail":"PASS","radius_mm":137.3},
+{"wafer":"W21","die_x":3,"die_y":13,"zone":"edge","fail_type":"vth_shift","pass_fail":"FAIL","radius_mm":139.5}
+];
+</script>
+<script>
+  /* Minimal stand-in for the dashboard runtime: dash.data / dash.calc / dash.draw / dash.colors. */
+  (function () {
+    var datasets = { dies: window.__DIES__ };
+    var calcs = {}, cache = {}, draws = [];
+    window.dash = {
+      colors: ['var(--c0)', 'var(--c1)', 'var(--c2)', 'var(--c3)', 'var(--c4)', 'var(--c5)', 'var(--c6)'],
+      calc: function (id, spec) { calcs[id] = spec; },
+      data: function (id) {
+        if (datasets[id]) return { status: 'ok', data: datasets[id] };
+        var c = calcs[id];
+        if (!c) return { status: 'missing', data: [] };
+        if (!cache[id]) cache[id] = c.fn.apply(null, c.inputs.map(function (i) { return window.dash.data(i).data; }));
+        return { status: 'ok', data: cache[id] };
+      },
+      draw: function (name, impl) { draws.push({ name: name, impl: impl }); },
+      params: function () { return {}; },
+      setParams: function () {}
+    };
+    function runAll() {
+      draws.forEach(function (d) {
+        document.querySelectorAll('[data-draw="' + d.name + '"]').forEach(function (el) {
+          try {
+            if (typeof d.impl === 'function') { d.impl(el); }
+            else {
+              if (!el.__made) el.__made = d.impl.mount(el);
+              d.impl.update(el, el.__made);
+            }
+          } catch (e) { console.error('draw ' + d.name, e); }
+        });
+      });
+    }
+    window.__runAll__ = runAll;
+  })();
+</script>
+<main id="dash-root">
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+  /* Layout: headline sentence, shared legend, two wafer cards side by side (map, key figures, zone bars, defect-type counts), reading notes. */
+  .wm { display: flex; flex-direction: column; gap: var(--cds-gap-xl); font-family: var(--font-anthropic-sans); color: var(--color-fg); }
+  .wm-title { margin: 0; font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); }
+  .wm-lede { margin: var(--cds-gap-sm) 0 0; font-size: var(--cds-font-size-heading); line-height: 1.5; max-width: 62ch; }
+  .wm-lede b, .wm-v { font-variant-numeric: tabular-nums; font-weight: var(--cds-font-weight-medium); }
+  .wm-legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cds-gap-sm) var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .wm-legend .wm-lab { margin-right: var(--cds-gap-xs); }
+  .wm-chip { display: inline-flex; align-items: center; gap: var(--cds-gap-xs); }
+  .wm-sw { width: 12px; height: 12px; border-radius: 2px; flex: none; }
+  .wm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--cds-gap-lg); }
+  .wm-card { min-width: 0; display: flex; flex-direction: column; gap: var(--cds-gap-md); background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); }
+  .wm-card h2 { margin: 0; font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); }
+  .wm-card h3 { margin: 0; font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); text-transform: uppercase; letter-spacing: .04em; }
+  .wm-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); gap: var(--cds-gap-md); }
+  .wm-stat { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .wm-k { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .wm-big { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; }
+  .wm-map { position: relative; min-height: 240px; }
+  .wm-map svg { display: block; max-width: 100%; }
+  .wm-tip { position: absolute; z-index: 2; pointer-events: none; white-space: nowrap; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); color: var(--cds-text-secondary); border-radius: var(--cds-radius); padding: var(--cds-pad-xs) var(--cds-pad-sm); font-size: var(--cds-font-size-caption); }
+  .wm-zones, .wm-types { display: flex; flex-direction: column; gap: var(--cds-gap-sm); min-height: 24px; }
+  .wm-zrow { display: grid; grid-template-columns: minmax(84px, 7.5em) 1fr auto; align-items: center; gap: var(--cds-gap-sm); font-size: var(--cds-font-size-body); }
+  .wm-zname { min-width: 0; overflow-wrap: anywhere; }
+  .wm-track { height: 10px; background: var(--cds-chart-grid); border-radius: 2px; overflow: hidden; }
+  .wm-fill { height: 100%; background: var(--cds-chart-status-critical); }
+  .wm-zval { display: flex; gap: var(--cds-gap-sm); align-items: baseline; justify-content: flex-end; font-variant-numeric: tabular-nums; }
+  .wm-n { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .wm-trow { display: flex; align-items: center; gap: var(--cds-gap-sm); font-size: var(--cds-font-size-body); font-variant-numeric: tabular-nums; }
+  .wm-trow .wm-tname { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .wm-trow.wm-none { color: var(--color-fg-muted); }
+  .wm-err { font-size: var(--cds-font-size-caption); color: var(--color-bad); }
+  .wm-notes { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: var(--cds-gap-xs); font-size: var(--cds-font-size-body); color: var(--color-fg-muted); max-width: 70ch; }
+  .wm-notes-h { margin: 0 0 var(--cds-gap-sm); font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); }
+</style>
+
+<div class="wm">
+  <header>
+    <h1 class="wm-title" id="top">웨이퍼 맵 대시보드</h1>
+    <p class="wm-lede">
+      불량률은 W07 <b data-draw="stat" class="dash-skeleton" data-source="summary" data-field="fail_rate_pct" data-where="wafer=W07" data-unit="%">—</b>,
+      W21 <b data-draw="stat" class="dash-skeleton" data-source="summary" data-field="fail_rate_pct" data-where="wafer=W21" data-unit="%">—</b>입니다.
+      가장자리(edge) 구간의 불량률은 W07 <b data-draw="stat" class="dash-skeleton" data-source="zones" data-field="fail_rate_pct" data-where="wafer=W07&amp;zone=edge" data-unit="%">—</b>,
+      W21 <b data-draw="stat" class="dash-skeleton" data-source="zones" data-field="fail_rate_pct" data-where="wafer=W21&amp;zone=edge" data-unit="%">—</b>로,
+      <span data-draw="edgecmp">—</span>.
+    </p>
+  </header>
+
+  <div class="wm-legend" role="group" aria-label="맵 색 범례" data-draw="legend" data-source="dies"></div>
+
+  <div class="wm-grid">
+    <article class="wm-card" id="wafer-w07">
+      <h2>W07</h2>
+      <div class="wm-stats">
+        <div class="wm-stat"><span class="wm-k">합격률</span><b class="wm-big dash-skeleton" data-draw="stat" data-source="summary" data-field="pass_rate_pct" data-where="wafer=W07" data-unit="%">—</b></div>
+        <div class="wm-stat"><span class="wm-k">불량률</span><b class="wm-big dash-skeleton" data-draw="stat" data-source="summary" data-field="fail_rate_pct" data-where="wafer=W07" data-unit="%">—</b></div>
+        <div class="wm-stat"><span class="wm-k">FAIL 다이</span><b class="wm-big dash-skeleton" data-draw="stat" data-source="summary" data-field="fail" data-where="wafer=W07">—</b></div>
+        <div class="wm-stat"><span class="wm-k">전체 다이</span><b class="wm-big dash-skeleton" data-draw="stat" data-source="summary" data-field="dies" data-where="wafer=W07">—</b></div>
+      </div>
+      <div class="wm-map dash-skeleton" data-draw="map" data-wafer="W07" data-source="dies"></div>
+      <h3>구간(zone)별 불량률</h3>
+      <div class="wm-zones dash-skeleton" data-draw="zonelist" data-wafer="W07" data-source="zones"></div>
+      <h3>불량 유형별 다이 수</h3>
+      <div class="wm-types dash-skeleton" data-draw="typelist" data-wafer="W07" data-source="types summary"></div>
+    </article>
+
+    <article class="wm-card" id="wafer-w21">
+      <h2>W21</h2>
+      <div class="wm-stats">
+        <div class="wm-stat"><span class="wm-k">합격률</span><b class="wm-big dash-skeleton" data-draw="stat" data-source="summary" data-field="pass_rate_pct" data-where="wafer=W21" data-unit="%">—</b></div>
+        <div class="wm-stat"><span class="wm-k">불량률</span><b class="wm-big dash-skeleton" data-draw="stat" data-source="summary" data-field="fail_rate_pct" data-where="wafer=W21" data-unit="%">—</b></div>
+        <div class="wm-stat"><span class="wm-k">FAIL 다이</span><b class="wm-big dash-skeleton" data-draw="stat" data-source="summary" data-field="fail" data-where="wafer=W21">—</b></div>
+        <div class="wm-stat"><span class="wm-k">전체 다이</span><b class="wm-big dash-skeleton" data-draw="stat" data-source="summary" data-field="dies" data-where="wafer=W21">—</b></div>
+      </div>
+      <div class="wm-map dash-skeleton" data-draw="map" data-wafer="W21" data-source="dies"></div>
+      <h3>구간(zone)별 불량률</h3>
+      <div class="wm-zones dash-skeleton" data-draw="zonelist" data-wafer="W21" data-source="zones"></div>
+      <h3>불량 유형별 다이 수</h3>
+      <div class="wm-types dash-skeleton" data-draw="typelist" data-wafer="W21" data-source="types summary"></div>
+    </article>
+  </div>
+
+  <section aria-labelledby="notes-h">
+    <p class="wm-notes-h" id="notes-h">읽을 때 주의</p>
+    <ul class="wm-notes">
+      <li>이 화면은 불량이 어디에 몰려 있는지 보여 줄 뿐, 원인을 증명하지 않습니다. 전기 특성(vth_v, ioff_na 등)과 불량의 관계는 계산하지 않았습니다.</li>
+      <li>구간(zone)은 center, mid, edge 세 구간이며 반지름(radius_mm)에서 나온 값으로 보입니다. 이는 데이터에서 추정한 것입니다.</li>
+      <li>구간별 불량률 차이는 유의성 검정을 하지 않았습니다. 표본이 작은 구간은 다이 수를 함께 보고 해석하세요.</li>
+      <li>소수 클래스인 FAIL을 불량으로 보았습니다. 두 웨이퍼만으로는 공통 경향이라고 말하기 어렵습니다.</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+  // Shared helpers (read-only data access and fail-type colors).
+  (function () {
+    function rowsOf(id) { var d = dash.data(id); return d.status === 'ok' ? d.data : null; }
+    function parseWhere(w) {
+      var o = {};
+      (w || '').split('&').forEach(function (p) {
+        if (!p) return;
+        var i = p.indexOf('=');
+        o[decodeURIComponent(p.slice(0, i))] = decodeURIComponent(p.slice(i + 1));
+      });
+      return o;
+    }
+    function findRow(rows, where) {
+      var o = parseWhere(where);
+      return rows.find(function (r) { return Object.keys(o).every(function (k) { return String(r[k]) === o[k]; }); });
+    }
+    function typeOrder() {
+      var t = rowsOf('types');
+      if (!t) return [];
+      var tot = {};
+      t.forEach(function (r) { tot[r.fail_type] = (tot[r.fail_type] || 0) + r.count; });
+      return Object.keys(tot).sort(function (a, b) { return (tot[b] - tot[a]) || (a < b ? -1 : 1); });
+    }
+    function typeColor(ft) {
+      var i = typeOrder().indexOf(ft), c = dash.colors;
+      return c[(i < 0 ? 0 : i) % c.length];
+    }
+    var PASS_COLOR = 'var(--cds-chart-muted)';
+    var ZONE_LABEL = { center: 'center · 중심', mid: 'mid · 중간', edge: 'edge · 가장자리' };
+    var ZONE_ORDER = ['center', 'mid', 'edge'];
+    function mark(el, source, field, where) {
+      el.setAttribute('data-source', source);
+      el.setAttribute('data-field', field);
+      el.setAttribute('data-where', where);
+    }
+    function failed(el, msg) { el.classList.remove('dash-skeleton'); el.textContent = msg; el.classList.add('wm-err'); }
+    window.WM = { rowsOf: rowsOf, parseWhere: parseWhere, findRow: findRow, typeOrder: typeOrder, typeColor: typeColor, PASS_COLOR: PASS_COLOR, ZONE_LABEL: ZONE_LABEL, ZONE_ORDER: ZONE_ORDER, mark: mark, failed: failed };
+  })();
+</script>
+
+<script>
+  // Calculations (shown to readers in Sources).
+  dash.calc('summary', {
+    title: '웨이퍼별 합격·불량 요약',
+    description: '웨이퍼마다 전체 다이 수, PASS와 FAIL 개수, 비율(%, 소수 첫째 자리).',
+    inputs: ['dies'],
+    fn: (dies) => {
+      const by = {};
+      for (const r of dies) {
+        const w = by[r.wafer] || (by[r.wafer] = { wafer: r.wafer, dies: 0, pass: 0, fail: 0 });
+        w.dies++;
+        if (r.pass_fail === 'PASS') w.pass++; else w.fail++;
+      }
+      return Object.values(by).map((w) => Object.assign({}, w, {
+        pass_rate_pct: Math.round(1000 * w.pass / w.dies) / 10,
+        fail_rate_pct: Math.round(1000 * w.fail / w.dies) / 10
+      }));
+    }
+  });
+
+  dash.calc('zones', {
+    title: '웨이퍼·구간별 불량률',
+    description: '웨이퍼와 zone마다 다이 수, FAIL 개수, 불량률(%, 소수 첫째 자리).',
+    inputs: ['dies'],
+    fn: (dies) => {
+      const order = ['center', 'mid', 'edge'];
+      const by = {};
+      for (const r of dies) {
+        const k = r.wafer + '|' + r.zone;
+        const z = by[k] || (by[k] = { wafer: r.wafer, zone: r.zone, dies: 0, fails: 0 });
+        z.dies++;
+        if (r.pass_fail !== 'PASS') z.fails++;
+      }
+      return Object.values(by)
+        .map((z) => Object.assign({}, z, { fail_rate_pct: Math.round(1000 * z.fails / z.dies) / 10 }))
+        .sort((a, b) => (a.wafer < b.wafer ? -1 : a.wafer > b.wafer ? 1 : order.indexOf(a.zone) - order.indexOf(b.zone)));
+    }
+  });
+
+  dash.calc('types', {
+    title: '웨이퍼·불량 유형별 개수',
+    description: 'FAIL 다이만 세어 웨이퍼와 fail_type마다 개수와 해당 웨이퍼 FAIL 중 비율(%).',
+    inputs: ['dies'],
+    fn: (dies) => {
+      const by = {}, fails = {};
+      for (const r of dies) {
+        if (r.pass_fail === 'PASS') continue;
+        const k = r.wafer + '|' + r.fail_type;
+        const t = by[k] || (by[k] = { wafer: r.wafer, fail_type: r.fail_type, count: 0 });
+        t.count++;
+        fails[r.wafer] = (fails[r.wafer] || 0) + 1;
+      }
+      return Object.values(by)
+        .map((t) => Object.assign({}, t, { share_of_fail_pct: Math.round(1000 * t.count / fails[t.wafer]) / 10 }))
+        .sort((a, b) => (a.wafer < b.wafer ? -1 : a.wafer > b.wafer ? 1 : b.count - a.count));
+    }
+  });
+</script>
+
+<script>
+  // Drawings.
+  (function () {
+    var W = window.WM;
+
+    // One figure from one row of a source.
+    dash.draw('stat', function (el) {
+      var id = el.dataset.source, d = dash.data(id);
+      if (d.status === 'error') { W.failed(el, '불러오지 못함'); return; }
+      if (d.status !== 'ok') { el.textContent = '—'; return; }
+      el.classList.remove('dash-skeleton', 'wm-err');
+      var row = W.findRow(d.data, el.dataset.where);
+      var v = row ? row[el.dataset.field] : null;
+      if (v == null) { el.textContent = '—'; return; }
+      var unit = el.dataset.unit || '';
+      el.textContent = (unit ? Number(v).toFixed(1) : Number(v).toLocaleString('ko-KR')) + unit;
+    });
+
+    // Which wafer has the higher edge failure rate.
+    dash.draw('edgecmp', function (el) {
+      var z = dash.data('zones');
+      if (z.status !== 'ok') { el.textContent = '—'; return; }
+      var edge = z.data.filter(function (r) { return r.zone === 'edge'; });
+      if (edge.length < 2) { el.textContent = '—'; return; }
+      edge.sort(function (a, b) { return b.fail_rate_pct - a.fail_rate_pct; });
+      el.textContent = edge[0].fail_rate_pct === edge[1].fail_rate_pct
+        ? '두 웨이퍼가 같습니다'
+        : edge[0].wafer + '이 더 높습니다';
+    });
+
+    // Shared legend: one swatch per defect type, plus PASS.
+    dash.draw('legend', function (el) {
+      var d = dash.data('dies');
+      if (d.status !== 'ok') { el.replaceChildren(); return; }
+      var lab = document.createElement('span');
+      lab.className = 'wm-lab';
+      lab.textContent = '다이 색';
+      var items = [lab];
+      function chip(color, name) {
+        var c = document.createElement('span'); c.className = 'wm-chip';
+        var s = document.createElement('span'); s.className = 'wm-sw'; s.style.background = color;
+        var t = document.createElement('span'); t.textContent = name;
+        c.append(s, t); return c;
+      }
+      items.push(chip(W.PASS_COLOR, 'PASS'));
+      W.typeOrder().forEach(function (ft) { items.push(chip(W.typeColor(ft), ft)); });
+      el.replaceChildren.apply(el, items);
+    });
+
+    // Wafer map: one square per die, colored by defect type.
+    dash.draw('map', {
+      mount: function (el) {
+        var wrap = document.createElement('div');
+        var tip = document.createElement('div');
+        tip.className = 'wm-tip'; tip.hidden = true;
+        el.replaceChildren(wrap, tip);
+        return { wrap: wrap, tip: tip };
+      },
+      update: function (el, m) {
+        var d = dash.data('dies');
+        if (d.status === 'error') { m.wrap.replaceChildren(); W.failed(m.wrap, '맵을 불러오지 못했습니다'); el.classList.remove('dash-skeleton'); return; }
+        if (d.status !== 'ok') { m.wrap.replaceChildren(); return; }
+        el.classList.remove('dash-skeleton');
+        m.wrap.classList.remove('wm-err');
+        var wafer = el.dataset.wafer;
+        var all = d.data;
+        var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        all.forEach(function (r) {
+          minX = Math.min(minX, r.die_x); maxX = Math.max(maxX, r.die_x);
+          minY = Math.min(minY, r.die_y); maxY = Math.max(maxY, r.die_y);
+        });
+        var nx = maxX - minX + 1, ny = maxY - minY + 1;
+        var width = Math.max(200, Math.min(el.clientWidth || 300, 520));
+        var cell = Math.max(4, Math.floor(width / nx));
+        var NS = 'http://www.w3.org/2000/svg';
+        var svg = document.createElementNS(NS, 'svg');
+        svg.setAttribute('width', cell * nx);
+        svg.setAttribute('height', cell * ny);
+        svg.setAttribute('viewBox', '0 0 ' + (cell * nx) + ' ' + (cell * ny));
+        svg.setAttribute('role', 'img');
+        var rows = all.filter(function (r) { return r.wafer === wafer; });
+        var nFail = rows.filter(function (r) { return r.pass_fail !== 'PASS'; }).length;
+        svg.setAttribute('aria-label', wafer + ' 웨이퍼 맵: 다이 ' + rows.length + '개 중 FAIL ' + nFail + '개. 색은 불량 유형을 뜻합니다.');
+        rows.forEach(function (r, i) {
+          var rect = document.createElementNS(NS, 'rect');
+          rect.setAttribute('x', (r.die_x - minX) * cell + 0.5);
+          rect.setAttribute('y', (maxY - r.die_y) * cell + 0.5);
+          rect.setAttribute('width', cell - 1);
+          rect.setAttribute('height', cell - 1);
+          rect.setAttribute('rx', 1);
+          rect.style.fill = r.pass_fail === 'PASS' ? W.PASS_COLOR : W.typeColor(r.fail_type);
+          rect.setAttribute('data-i', i);
+          svg.appendChild(rect);
+        });
+        svg.addEventListener('mousemove', function (e) {
+          var t = e.target, i = t && t.getAttribute && t.getAttribute('data-i');
+          if (i == null) { m.tip.hidden = true; return; }
+          var r = rows[+i];
+          m.tip.textContent = '다이 (' + r.die_x + ', ' + r.die_y + ') · ' + r.zone + ' · ' + (r.pass_fail === 'PASS' ? 'PASS' : r.fail_type);
+          m.tip.hidden = false;
+          var box = el.getBoundingClientRect();
+          var x = e.clientX - box.left + 12, y = e.clientY - box.top + 12;
+          var tw = m.tip.offsetWidth;
+          if (x + tw > el.clientWidth) x = Math.max(0, e.clientX - box.left - tw - 12);
+          m.tip.style.left = x + 'px';
+          m.tip.style.top = y + 'px';
+        });
+        svg.addEventListener('mouseleave', function () { m.tip.hidden = true; });
+        m.wrap.replaceChildren(svg);
+      }
+    });
+
+    // Failure rate by zone, bars on one shared scale across both wafers.
+    dash.draw('zonelist', function (el) {
+      var d = dash.data('zones');
+      if (d.status === 'error') { W.failed(el, '구간별 불량률을 불러오지 못했습니다'); return; }
+      if (d.status !== 'ok') { el.replaceChildren(); return; }
+      el.classList.remove('dash-skeleton', 'wm-err');
+      var wafer = el.dataset.wafer;
+      var max = Math.max.apply(null, d.data.map(function (r) { return r.fail_rate_pct; }).concat([1]));
+      var rows = d.data.filter(function (r) { return r.wafer === wafer; })
+        .sort(function (a, b) { return W.ZONE_ORDER.indexOf(a.zone) - W.ZONE_ORDER.indexOf(b.zone); });
+      var out = rows.map(function (r) {
+        var where = 'wafer=' + encodeURIComponent(r.wafer) + '&zone=' + encodeURIComponent(r.zone);
+        var row = document.createElement('div'); row.className = 'wm-zrow';
+        var name = document.createElement('span'); name.className = 'wm-zname'; name.textContent = W.ZONE_LABEL[r.zone] || r.zone;
+        var track = document.createElement('div'); track.className = 'wm-track';
+        var fill = document.createElement('div'); fill.className = 'wm-fill'; fill.style.width = (100 * r.fail_rate_pct / max) + '%';
+        track.appendChild(fill);
+        var val = document.createElement('span'); val.className = 'wm-zval';
+        var rate = document.createElement('b'); rate.className = 'wm-v'; rate.textContent = r.fail_rate_pct.toFixed(1) + '%';
+        W.mark(rate, 'zones', 'fail_rate_pct', where);
+        var n = document.createElement('span'); n.className = 'wm-n';
+        var f = document.createElement('span'); f.textContent = r.fails; W.mark(f, 'zones', 'fails', where);
+        var t = document.createElement('span'); t.textContent = r.dies; W.mark(t, 'zones', 'dies', where);
+        n.append(f, '/', t, '개');
+        val.append(rate, n);
+        row.append(name, track, val);
+        return row;
+      });
+      el.replaceChildren.apply(el, out);
+    });
+
+    // Defect-type counts per wafer, in the same order and colors as the map.
+    dash.draw('typelist', function (el) {
+      var td = dash.data('types'), sd = dash.data('summary');
+      if (td.status === 'error' || sd.status === 'error') { W.failed(el, '불량 유형을 불러오지 못했습니다'); return; }
+      if (td.status !== 'ok' || sd.status !== 'ok') { el.replaceChildren(); return; }
+      el.classList.remove('dash-skeleton', 'wm-err');
+      var wafer = el.dataset.wafer;
+      function row(color, name, countEl, none) {
+        var r = document.createElement('div'); r.className = 'wm-trow' + (none ? ' wm-none' : '');
+        var s = document.createElement('span'); s.className = 'wm-sw'; s.style.background = color;
+        var n = document.createElement('span'); n.className = 'wm-tname'; n.textContent = name;
+        r.append(s, n, countEl); return r;
+      }
+      var out = [];
+      var pass = W.findRow(sd.data, 'wafer=' + encodeURIComponent(wafer));
+      if (pass) {
+        var pc = document.createElement('b'); pc.className = 'wm-v'; pc.textContent = pass.pass;
+        W.mark(pc, 'summary', 'pass', 'wafer=' + encodeURIComponent(wafer));
+        out.push(row(W.PASS_COLOR, 'PASS', pc, false));
+      }
+      W.typeOrder().forEach(function (ft) {
+        var where = 'wafer=' + encodeURIComponent(wafer) + '&fail_type=' + encodeURIComponent(ft);
+        var hit = W.findRow(td.data, where);
+        var c = document.createElement('b'); c.className = 'wm-v';
+        if (hit) { c.textContent = hit.count; W.mark(c, 'types', 'count', where); }
+        else { c.textContent = '없음'; }
+        out.push(row(W.typeColor(ft), ft, c, !hit));
+      });
+      el.replaceChildren.apply(el, out);
+    });
+  })();
+</script>
+
+</main>
+<script>
+  (function () {
+    var t = null;
+    function again() { clearTimeout(t); t = setTimeout(window.__runAll__, 80); }
+    window.__runAll__();
+    window.addEventListener('resize', again);
+    if (window.ResizeObserver) {
+      var ro = new ResizeObserver(again);
+      document.querySelectorAll('.wm-map').forEach(function (el) { ro.observe(el); });
+    }
+  })();
+</script>
+</body>
+</html>
